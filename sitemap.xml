@@ -1,47 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/</loc>
+    <loc>https://wantcar-games.vercel.app/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/cars/</loc>
+    <loc>https://wantcar-games.vercel.app/cars/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/casual/</loc>
+    <loc>https://wantcar-games.vercel.app/casual/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/games/wendang-lushi/</loc>
+    <loc>https://wantcar-games.vercel.app/games/wendang-lushi/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/games/baiji-tiaotiao/</loc>
+    <loc>https://wantcar-games.vercel.app/games/baiji-tiaotiao/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/play/wendang-lushi/</loc>
+    <loc>https://wantcar-games.vercel.app/play/wendang-lushi/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/play/baiji-tiaotiao/</loc>
+    <loc>https://wantcar-games.vercel.app/play/baiji-tiaotiao/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/about/</loc>
+    <loc>https://wantcar-games.vercel.app/about/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/privacy/</loc>
+    <loc>https://wantcar-games.vercel.app/privacy/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/terms/</loc>
+    <loc>https://wantcar-games.vercel.app/terms/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://SITE_ORIGIN_PLACEHOLDER/contact/</loc>
+    <loc>https://wantcar-games.vercel.app/contact/</loc>
     <changefreq>weekly</changefreq>
   </url>
 </urlset>
