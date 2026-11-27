@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Old news and account paths return 410 on purpose; do not hide them from crawlers.
+
+Sitemap: https://SITE_ORIGIN_PLACEHOLDER/sitemap.xml
