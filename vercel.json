@@ -5,32 +5,202 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     },
     {
       "source": "/ads.txt",
       "headers": [
-        { "key": "Content-Type", "value": "text/plain; charset=utf-8" }
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
       ]
     }
   ],
-  "routes": [
+  "rewrites": [
     {
-      "src": "^/(20[0-9]{2})/([0-9]{1,2})(/.*)?$",
-      "status": 410,
-      "dest": "/gone.html"
+      "source": "/:year(\\d{4})/:month(\\d{1,2})",
+      "destination": "/api/gone"
     },
     {
-      "src": "^/(brand|category|clubs|community|copyright|dmca|feed|garage|latest|messages|notifications|settings|user|admin|auth)(/.*)?$",
-      "status": 410,
-      "dest": "/gone.html"
+      "source": "/:year(\\d{4})/:month(\\d{1,2})/:path*",
+      "destination": "/api/gone"
     },
     {
-      "src": "^/api(/.*)?$",
-      "status": 410,
-      "dest": "/gone.html"
+      "source": "/brand",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/brand/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/category",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/category/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/clubs",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/clubs/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/community",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/community/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/copyright",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/copyright/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/dmca",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/dmca/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/feed",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/feed/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/garage",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/garage/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/latest",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/latest/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/messages",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/messages/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/notifications",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/notifications/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/settings",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/settings/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/user",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/user/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/auth",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/articles",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/articles/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/admin",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/admin/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/clubs",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/clubs/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/comments",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/comments/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/cron",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/cron/:path*",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/auth",
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/api/auth/:path*",
+      "destination": "/api/gone"
     }
   ]
 }
