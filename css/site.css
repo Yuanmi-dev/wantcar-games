@@ -172,11 +172,12 @@ a:hover { color: var(--paper); }
 /* Hero carousel */
 .carousel {
   position: relative;
-  min-height: min(86svh, 820px);
+  height: min(86svh, 820px);
+  min-height: 560px;
   background: var(--navy);
   overflow: hidden;
 }
-.carousel-track { position: relative; min-height: inherit; }
+.carousel-track { position: relative; height: 100%; }
 .slide {
   position: absolute;
   inset: 0;
@@ -185,7 +186,6 @@ a:hover { color: var(--paper); }
   transition: opacity 500ms ease, visibility 500ms ease;
 }
 .slide.is-active {
-  position: relative;
   opacity: 1;
   visibility: visible;
   z-index: 1;
@@ -208,7 +208,7 @@ a:hover { color: var(--paper); }
 .slide-inner {
   position: relative;
   z-index: 2;
-  min-height: inherit;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
