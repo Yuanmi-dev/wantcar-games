@@ -6,7 +6,9 @@
 - 休閒： [白雞跳跳 v0.2](games/baiji-tiaotiao/)（遊戲在 [`/play/baiji-tiaotiao/`](play/baiji-tiaotiao/)）
 - 最新消息： [news/](news/)
 
-遊戲建置是從公開示範庫複製進來的，說明見 [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md)。請先 `git pull --rebase`，再用一般 commit 推送，不要 force push。不要改 `car-news-ai`、不要動 GoDaddy／DNS，也不要接既有的其他正式網域。
+遊戲建置是從公開示範庫複製進來的，說明見 [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md)。首頁輪播、遊戲卡片與詳情頁截圖都是實際遊戲畫面，不是繪製或 AI 生成的宣傳主視覺；紀錄見 [`docs/fal-images.md`](docs/fal-images.md)。
+
+請先 `git pull --rebase`，再用一般 commit 推送，不要 force push。不要改 `car-news-ai`、不要動 GoDaddy／DNS，也不要接既有的其他正式網域。
 
 Vercel 專案尚未連結 GitHub 自動部署（團隊帳號對本倉庫沒有寫入權限），更新預覽站需再部署一次。
 
