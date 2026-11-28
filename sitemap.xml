@@ -5,6 +5,10 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
+    <loc>https://wantcar-games.vercel.app/games/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
     <loc>https://wantcar-games.vercel.app/cars/</loc>
     <changefreq>weekly</changefreq>
   </url>
@@ -26,6 +30,18 @@
   </url>
   <url>
     <loc>https://wantcar-games.vercel.app/play/baiji-tiaotiao/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://wantcar-games.vercel.app/news/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://wantcar-games.vercel.app/news/wendang-lushi-12-levels/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://wantcar-games.vercel.app/news/baiji-tiaotiao-v0-2/</loc>
     <changefreq>weekly</changefreq>
   </url>
   <url>

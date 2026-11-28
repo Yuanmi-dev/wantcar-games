@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="玩咖">
-  <rect width="64" height="64" rx="14" fill="#0b1014"/>
-  <circle cx="32" cy="32" r="16" fill="none" stroke="#e6a11a" stroke-width="4"/>
-  <circle cx="32" cy="32" r="7" fill="#e6a11a"/>
+  <rect width="64" height="64" rx="12" fill="#05070c"/>
+  <rect x="10" y="10" width="44" height="44" rx="8" fill="none" stroke="#3d8bff" stroke-width="3"/>
+  <text x="32" y="42" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff">玩</text>
 </svg>

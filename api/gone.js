@@ -7,7 +7,7 @@ module.exports = function handler(req, res) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1014">
+  <meta name="theme-color" content="#05070c">
   <title>這篇內容已下線（410）｜玩咖 WANT CAR</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@ module.exports = function handler(req, res) {
   <a class="skip" href="#main">跳到主要內容</a>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="玩咖 WANT CAR 回大廳">
+      <a class="brand" href="/" aria-label="玩咖 WANT CAR 回首頁">
         <span class="brand-mark">玩咖</span>
         <span class="brand-en">Want Car</span>
       </a>
@@ -28,9 +28,9 @@ module.exports = function handler(req, res) {
       <p class="kicker">HTTP 410 Gone</p>
       <h1>這條舊路徑已經下線</h1>
       <p class="lede">你打開的網址屬於本網域先前的汽車新聞或舊站功能（例如舊文章、車款分類、社群或成員頁）。那些內容已經永久移除，不會再恢復，所以伺服器回傳 410，而不是暫時性的 404 或 503。</p>
-      <p>玩咖現在是元米的 H5 小遊戲大廳。請改從下面進入：</p>
+      <p>玩咖現在是瀏覽器小遊戲站。請改從下面進入：</p>
       <div class="actions">
-        <a class="btn btn-primary" href="/">回遊戲大廳</a>
+        <a class="btn btn-primary" href="/">回首頁</a>
         <a class="btn btn-ghost" href="/games/wendang-lushi/">看穩當路試</a>
       </div>
     </div>

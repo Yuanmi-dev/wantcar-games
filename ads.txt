@@ -1,4 +1,4 @@
-# ads.txt placeholder for 玩咖 WANT CAR / 元米行銷有限公司
+# ads.txt placeholder for 玩咖 WANT CAR
 # This file is intentionally unpublished as an authorized sellers list.
 # Do not serve ads until an AdSense account is approved and a real publisher ID is added.
 # When ready, replace the example below (uncomment and insert the official pub ID):

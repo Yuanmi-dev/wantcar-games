@@ -3,19 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1014">
-  <title>白雞跳跳 v0.2：蓄力跳躍與每日天氣物理｜玩咖 WANT CAR</title>
-  <meta name="description" content="白雞跳跳是元米的短局蓄力跳躍遊戲。本文說明按住蓄力、放開起跳、每日種子天氣如何改變重力、風阻與地面摩擦，以及怎麼判斷起跳時機。">
-  <meta property="og:title" content="白雞跳跳 v0.2：蓄力跳躍與每日天氣物理｜玩咖 WANT CAR">
-  <meta property="og:description" content="白雞跳跳是元米的短局蓄力跳躍遊戲。本文說明按住蓄力、放開起跳、每日種子天氣如何改變重力、風阻與地面摩擦，以及怎麼判斷起跳時機。">
+  <meta name="theme-color" content="#05070c">
+  <title>白雞跳跳 v0.2｜玩咖 WANT CAR</title>
+  <meta name="description" content="白雞跳跳是短局蓄力跳躍遊戲。v0.2 加上分層背景與聲音，每日天氣會改變重力、風阻與地面摩擦。">
+  <meta property="og:title" content="白雞跳跳 v0.2｜玩咖 WANT CAR">
+  <meta property="og:description" content="白雞跳跳是短局蓄力跳躍遊戲。v0.2 加上分層背景與聲音，每日天氣會改變重力、風阻與地面摩擦。">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="/images/thumb-baiji-tiaotiao.jpg">
+  <meta property="og:image" content="/images/key-baiji.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/site.css">
   
 </head>
@@ -23,75 +22,115 @@
 <a class="skip" href="#main">跳到主要內容</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="玩咖 WANT CAR 回大廳">
+    <a class="brand" href="/" aria-label="玩咖 WANT CAR 回首頁">
       <span class="brand-mark">玩咖</span>
       <span class="brand-en">Want Car</span>
     </a>
     <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false">選單</button>
     <nav id="site-nav" class="nav" aria-label="主要">
-      <a href="/">大廳</a><a href="/cars/">玩車</a><a href="/casual/" aria-current="page">休閒</a><a href="/about/">關於</a><a href="/contact/">聯絡</a>
+      <a href="/">首頁</a><a href="/games/" aria-current="page">遊戲</a><a href="/news/">最新消息</a><a href="/about/">關於</a>
     </nav>
   </div>
 </header>
 <main id="main">
 
-<div class="wrap page-hero">
-  <p class="crumbs"><a href="/">大廳</a> / <a href="/casual/">休閒區</a> / 白雞跳跳</p>
-  <h1>白雞跳跳 v0.2</h1>
-  <p class="lede">一隻會自己往前跑的白雞，你負責在跳台邊緣決定這次要跳多高、跳多遠。每天的天氣不一樣，同一天則是同一局。</p>
-</div>
-<div class="wrap prose">
-  <p><img src="/images/thumb-baiji-tiaotiao.jpg" alt="白色小雞在山坡的石木跳台之間起跳" width="1280" height="720"></p>
-  <div class="play-cta">
-    <p style="margin-top:0;color:var(--paper)"><strong>在本站遊玩（同一網域）</strong></p>
-    <p>完整遊戲檔放在玩咖站內，說明與遊戲同一個來源。廣告開關預設關閉。</p>
-    <p><a class="btn btn-primary" href="/play/baiji-tiaotiao/">開始遊玩白雞跳跳</a></p>
+<section class="game-hero">
+  <img class="key" src="/images/key-baiji.jpg" alt="白雞跳跳主視覺：白色小雞在跳台之間起跳" width="1280" height="720">
+  <div class="wrap game-hero-inner">
+    <p class="crumbs"><a href="/">首頁</a> / <a href="/games/">遊戲</a> / <a href="/casual/">休閒</a> / 白雞跳跳</p>
+    <p class="kicker">休閒 · v0.2</p>
+    <h1>白雞跳跳</h1>
+    <p class="lede">一隻會自己往前跑的白雞，你負責在跳台邊緣決定這次要跳多高、跳多遠。每天的天氣不一樣，同一天則是同一局。</p>
+    <div class="actions">
+      <a class="btn btn-primary btn-lg" href="/play/baiji-tiaotiao/">立即遊玩</a>
+      <a class="btn btn-ghost" href="/news/baiji-tiaotiao-v0-2/">開發紀錄</a>
+    </div>
   </div>
-
-  <h2>這款遊戲在比什麼</h2>
-  <p>白雞跳跳是短局的蓄力跳躍。角色會自動向前跑，你不必管左右移動，只要處理「什麼時候起跳、這次蓄了多少力」。跳台之間有缺口，力道不夠會掉下去，力道太大或時機太晚也可能錯過下一座台。</p>
-  <p>關卡不是每次隨機亂轉。它用 Asia/Taipei 的日期當種子，所以同一天每個玩家面對的是同一組跳台與天氣；隔天種子更新，路線與環境才會換。這樣既有每日新鮮感，也方便同一天互相比較手感。</p>
-
+</section>
+<section class="section">
+  <div class="wrap">
+    <p class="kicker">Features</p>
+    <h2>遊戲特色</h2>
+    <div class="feature-grid">
+      <div class="feature"><h3>蓄力跳躍</h3><p>按住蓄力、放開起跳。跑到台邊仍按著，會以當時力道自動起跳。</p></div>
+      <div class="feature"><h3>每日關卡</h3><p>用台北日期當種子，同一天跳台與天氣相同，隔天再換一組。</p></div>
+      <div class="feature"><h3>分層背景</h3><p>v0.2 加上遠、中、天空等背景層，讓天氣與時段的氣氛清楚可見。</p></div>
+      <div class="feature"><h3>聲音回饋</h3><p>這一版配上蓄力、起跳、落地與背景音樂，預設音量較低，第一次點擊後才解鎖。</p></div>
+    </div>
+    <h2>畫面</h2>
+    <div class="shot-grid">
+      <img src="/images/shots/baiji-menu.jpg" alt="白雞跳跳開始畫面與當日天氣" width="780" height="1688">
+      <img src="/images/shots/baiji-course.jpg" alt="白雞跳跳遊戲畫面：小雞站在跳台上，前方有缺口" width="780" height="1688">
+    </div>
+    <div class="prose" style="padding-bottom:0;margin-top:48px">
+      <h2>這款遊戲在比什麼</h2>
+      <p>角色會自動向前跑，你不必管左右移動，只要處理什麼時候起跳、這次蓄了多少力。跳台之間有缺口，力道不夠會掉下去，力道太大或時機太晚也可能錯過下一座台。</p>
+      
   <h2>怎麼玩</h2>
-  <p>按住畫面、滑鼠或空白鍵／上鍵來蓄力，放開就起跳。若你跑到台邊還按著，遊戲會用當時已經蓄到的力道自動起跳，避免人還在猶豫就掉下第一個缺口。開始與重開前有倒數，讓你先看第一段台的長度。</p>
+  <p>按住畫面、滑鼠或空白鍵／上鍵來蓄力，放開就起跳。若你跑到台邊還按著，遊戲會用當時已經蓄到的力道自動起跳。開始與重開前有倒數，讓你先看第一段台的長度。</p>
   <ul>
-    <li>前幾座台是暖身：長度會留得比較夠，讓你有時間看清節奏並把力蓄滿或蓄到你要的程度。</li>
+    <li>前幾座台是暖身：長度會留得比較夠，讓你有時間看清節奏並把力蓄到你要的程度。</li>
     <li>後面的缺口會拉開，不能每一跳都用同一檔力道。看到短台就要提早做較小的跳。</li>
     <li>落地後要立刻判斷下一跳要不要蓄力；跑速是固定的，猶豫太久會在台邊被迫用當前力道起跳。</li>
     <li>右上角可以關閉聲音與震動。聲音預設較低，並在第一次點擊後才解鎖網頁音訊。靜音狀態存在 <code>baijiMute.v02</code>。</li>
     <li>失敗後可以重來。同一天的地形不會因為重來而改變，改變的是你的節奏。</li>
   </ul>
 
-  <h2>天氣與物理為什麼要認真算</h2>
-  <p>這款遊戲用固定 60 次／秒的模擬，而不是把角色「傳送到下一個台」。垂直方向的重力加速度在一般天氣約是 2200 像素／秒²。若以 1 公尺約 224.3 像素來換算，這個值接近地球表面的 9.81 m/s²，所以滯空時間與下落速度會跟你對真實拋體的直覺接近，而不是「飄在空中等你對準」。</p>
-  <p>起跳速度有上下限，放開瞬間就以當時蓄力對應的垂直速度起跳。在空中若已經開始下落，遊戲會略為加強向下的加速度（下落重力倍數），讓從最高點到落地的節奏不會拖得比助跑還慢。這個選擇是為了手感：看得到的跳躍高度仍然跟蓄力有關，但落地要來得乾脆，你才來得及為下一跳蓄力。</p>
-  <p>空氣阻力用常見的平方阻力形式處理，也就是阻力大小與相對速度的平方成正比，並帶有球體量級的阻力係數與截面積。有風的天氣會改變相對氣流，逆風時同等蓄力會少飛一點，順風則可能多飛一段。這不是裝飾用的粒子，而是會進模擬的力。</p>
-  <p>地面摩擦則在角色站在台上時作用。結冰之類的天氣會降低可用摩擦，落地後比較不容易立刻站穩或保持你預期的步伐節奏，所以在這些日子更要提早準備下一跳。</p>
+  <h2>天氣與物理</h2>
+  <p>關卡用 Asia/Taipei 的日期當種子，所以同一天面對的是同一組跳台與天氣；隔天種子更新，路線與環境才會換。模擬以固定 60 次／秒進行。垂直方向的重力加速度在一般天氣約是 2200 像素／秒²，若以 1 公尺約 224.3 像素來換算，接近地球表面的 9.81 m/s²。</p>
+  <p>起跳速度有上下限，放開瞬間就以當時蓄力對應的垂直速度起跳。在空中若已經開始下落，遊戲會略為加強向下的加速度，讓從最高點到落地的節奏不會拖得比助跑還慢。空氣阻力用平方阻力形式處理；有風的天氣會改變相對氣流。地面摩擦則在角色站在台上時作用，結冰之類的天氣會降低可用摩擦。</p>
+  <p>少數日期會把環境換成月球或火星的重力倍數：月球約 0.17 g，火星約 0.38 g。這兩種日子會使用對應的程序地形與背景氛圍。其他天氣則多半沿用同一組背景，再疊上色調與物理參數。</p>
 
-  <h2>特殊日：月球與火星</h2>
-  <p>少數日期會把環境換成月球或火星的重力倍數：月球約 0.17 g，火星約 0.38 g。跳起來會明顯更高、滯空更久，缺口的距離判斷也要一起改。這兩種日子會使用對應的程序地形與背景氛圍，避免「還是地球山谷，只是跳得特別高」造成錯覺。若你在這樣的日子覺得節奏變慢，那是重力本身變了，不是操作延遲。</p>
-  <p>其他天氣則多半沿用同一組背景，再疊上色調與物理參數（例如風、雨或冰）。畫面上的環境提示是為了讓你在開局就知道今天不該用昨天的力道。</p>
-
-  <h2>想跳得更遠或更穩時</h2>
-  <p>先在暖身台確認今天的蓄滿時間與跳高，不要第一跳就用盡全力。遇到較長缺口，優先保證起跳點靠近台緣，讓水平位移被跑速吃滿，而不是在台中央就放開。若連續失敗在同一缺口，改看下落時機：有時候是蓄力不夠，有時候是起跳太早，在空中就開始掉，擦過下一座台的邊緣。</p>
-  <p>邏輯解析度以直式手機畫面為準，實際顯示會依高度縮放並向兩側延伸，所以左右多出來的景色不改變跳台位置。用手機直向玩是這款遊戲本來的設計。</p>
-
-  <h2>廣告與版本</h2>
-  <p>遊戲檔預留了廣告呼叫點，也規定廣告標籤必須與遊戲畫布在同一份文件裡。目前這些呼叫預設關閉，本站也不會在你遊玩時插入廣告。日後若開放，會走正式的網站審查與同意管理流程，並更新隱私權政策。</p>
-  <p>這是 v0.2 可玩版本，本站把它放在 <a href="/play/baiji-tiaotiao/">/play/baiji-tiaotiao/</a>。它是元米的原創角色與關卡，不是其他商業作品的複製。</p>
-</div>
+      <div class="play-cta">
+        <p style="margin-top:0;color:var(--paper)"><strong>在本站遊玩</strong></p>
+        <p>完整遊戲檔放在本站，說明與遊戲同一個來源。廣告預設關閉。</p>
+        <p><a class="btn btn-primary btn-lg" href="/play/baiji-tiaotiao/">立即遊玩白雞跳跳</a></p>
+      </div>
+    </div>
+  </div>
+</section>
 
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <nav aria-label="法律與說明">
-      <a href="/about/">關於玩咖</a>
-      <a href="/privacy/">隱私權政策</a>
-      <a href="/terms/">使用條款</a>
-      <a href="/contact/">聯絡我們</a>
-    </nav>
-    <p>本站由元米行銷有限公司營運。目前為遊戲大廳預覽站，尚未投放廣告。意見與權利相關來信請用電子郵件聯絡。</p>
-    <p>© 2026 元米行銷有限公司</p>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="brand-mark">玩咖</span>
+        <span class="brand-en">Want Car</span>
+        <p>汽車主題的瀏覽器小遊戲站。遊戲與說明都在同一個網站，隨時可以直接開玩。</p>
+      </div>
+      <div>
+        <h2>遊戲</h2>
+        <ul>
+          <li><a href="/games/">全部遊戲</a></li>
+          <li><a href="/games/wendang-lushi/">穩當路試</a></li>
+          <li><a href="/games/baiji-tiaotiao/">白雞跳跳 v0.2</a></li>
+          <li><a href="/cars/">玩車</a></li>
+          <li><a href="/casual/">休閒</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>最新消息</h2>
+        <ul>
+          <li><a href="/news/">所有更新</a></li>
+          <li><a href="/news/wendang-lushi-12-levels/">穩當路試：12 關與類比踏板</a></li>
+          <li><a href="/news/baiji-tiaotiao-v0-2/">白雞跳跳 v0.2：背景與聲音</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>支援</h2>
+        <ul>
+          <li><a href="/about/">關於玩咖</a></li>
+          <li><a href="/contact/">聯絡我們</a></li>
+          <li><a href="/privacy/">隱私權政策</a></li>
+          <li><a href="/terms/">使用條款</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-legal">
+      <p>© 2026 玩咖 WANT CAR。本站為預覽站，尚未投放廣告。</p>
+      <p>聯絡請用電子郵件 <a href="mailto:hanfourhuang@gmail.com">hanfourhuang@gmail.com</a></p>
+    </div>
   </div>
 </footer>
 <script src="/js/site.js" defer></script>

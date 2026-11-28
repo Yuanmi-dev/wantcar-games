@@ -3,19 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1014">
-  <title>玩車區｜玩咖 WANT CAR</title>
-  <meta name="description" content="玩咖玩車區收錄以汽車為主題的物理小遊戲。目前可玩穩當路試：側視路試、油門煞車平衡、零件可能脫落。">
-  <meta property="og:title" content="玩車區｜玩咖 WANT CAR">
-  <meta property="og:description" content="玩咖玩車區收錄以汽車為主題的物理小遊戲。目前可玩穩當路試：側視路試、油門煞車平衡、零件可能脫落。">
+  <meta name="theme-color" content="#05070c">
+  <title>玩車｜玩咖 WANT CAR</title>
+  <meta name="description" content="玩車類型目前有穩當路試：12 關物理路試，類比油門與煞車，零件可能脫落。">
+  <meta property="og:title" content="玩車｜玩咖 WANT CAR">
+  <meta property="og:description" content="玩車類型目前有穩當路試：12 關物理路試，類比油門與煞車，零件可能脫落。">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="/images/thumb-wendang-lushi.jpg">
+  <meta property="og:image" content="/images/key-wendang.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/site.css">
   
 </head>
@@ -23,51 +22,88 @@
 <a class="skip" href="#main">跳到主要內容</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="玩咖 WANT CAR 回大廳">
+    <a class="brand" href="/" aria-label="玩咖 WANT CAR 回首頁">
       <span class="brand-mark">玩咖</span>
       <span class="brand-en">Want Car</span>
     </a>
     <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false">選單</button>
     <nav id="site-nav" class="nav" aria-label="主要">
-      <a href="/">大廳</a><a href="/cars/" aria-current="page">玩車</a><a href="/casual/">休閒</a><a href="/about/">關於</a><a href="/contact/">聯絡</a>
+      <a href="/">首頁</a><a href="/games/" aria-current="page">遊戲</a><a href="/news/">最新消息</a><a href="/about/">關於</a>
     </nav>
   </div>
 </header>
 <main id="main">
 
 <div class="wrap page-hero">
-  <p class="crumbs"><a href="/">大廳</a> / 玩車區</p>
-  <h1>玩車區</h1>
-  <p class="lede">這裡放跟「開車的手感」有關的短局。第一款是穩當路試：你要在真實重力下，用油門與煞車帶車子過關，而不是把踏板踩死。</p>
+  <p class="crumbs"><a href="/">首頁</a> / <a href="/games/">遊戲</a> / 玩車</p>
+  <p class="kicker">Cars</p>
+  <h1>玩車</h1>
+  <p class="lede">跟開車手感有關的短局。第一款是穩當路試：在真實重力下，用油門與煞車帶車子過關。</p>
 </div>
 <section class="section" style="padding-top:0">
-  <div class="wrap card-grid">
-    <article class="game-card">
-      <a class="thumb" href="/games/wendang-lushi/"><img src="/images/thumb-wendang-lushi.jpg" alt="穩當路試實際遊戲畫面，沙漠路試場與踏板" width="1280" height="720"></a>
-      <div class="body">
-        <span class="tag">物理路試</span>
-        <h3><a href="/games/wendang-lushi/">穩當路試</a></h3>
-        <p>側視 2D，採用 planck.js（Box2D 系列）剛體物理。坡道、間隙與衝擊會改變重心；車頂、貨物與輪子在超過接合強度時會脫落。星等由時間與罰則一起計算。</p>
-        <div class="card-actions">
-          <a class="btn btn-primary" href="/play/wendang-lushi/">開始遊玩</a>
-          <a class="btn btn-ghost" href="/games/wendang-lushi/">玩法與物理說明</a>
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="visually-hidden" style="position:absolute;left:-9999px">遊戲列表</h2>
+      
+    </div>
+    <div class="card-grid">
+      <article class="game-card" data-category="cars">
+        <a class="thumb" href="/games/wendang-lushi/"><img src="/images/key-wendang.jpg" alt="穩當路試主視覺：沙漠路試場上的無廠牌小車" width="1280" height="720"></a>
+        <div class="body">
+          <span class="tag">玩車</span>
+          <h3><a href="/games/wendang-lushi/">穩當路試</a></h3>
+          <p>側視物理路試。12 關、類比踏板與新音效。小心平衡，避免翻車或解體。</p>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="/play/wendang-lushi/">遊玩</a>
+            <a class="btn btn-ghost" href="/games/wendang-lushi/">詳情</a>
+          </div>
         </div>
-      </div>
-    </article>
+      </article>
+    </div>
   </div>
 </section>
 
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <nav aria-label="法律與說明">
-      <a href="/about/">關於玩咖</a>
-      <a href="/privacy/">隱私權政策</a>
-      <a href="/terms/">使用條款</a>
-      <a href="/contact/">聯絡我們</a>
-    </nav>
-    <p>本站由元米行銷有限公司營運。目前為遊戲大廳預覽站，尚未投放廣告。意見與權利相關來信請用電子郵件聯絡。</p>
-    <p>© 2026 元米行銷有限公司</p>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="brand-mark">玩咖</span>
+        <span class="brand-en">Want Car</span>
+        <p>汽車主題的瀏覽器小遊戲站。遊戲與說明都在同一個網站，隨時可以直接開玩。</p>
+      </div>
+      <div>
+        <h2>遊戲</h2>
+        <ul>
+          <li><a href="/games/">全部遊戲</a></li>
+          <li><a href="/games/wendang-lushi/">穩當路試</a></li>
+          <li><a href="/games/baiji-tiaotiao/">白雞跳跳 v0.2</a></li>
+          <li><a href="/cars/">玩車</a></li>
+          <li><a href="/casual/">休閒</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>最新消息</h2>
+        <ul>
+          <li><a href="/news/">所有更新</a></li>
+          <li><a href="/news/wendang-lushi-12-levels/">穩當路試：12 關與類比踏板</a></li>
+          <li><a href="/news/baiji-tiaotiao-v0-2/">白雞跳跳 v0.2：背景與聲音</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>支援</h2>
+        <ul>
+          <li><a href="/about/">關於玩咖</a></li>
+          <li><a href="/contact/">聯絡我們</a></li>
+          <li><a href="/privacy/">隱私權政策</a></li>
+          <li><a href="/terms/">使用條款</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-legal">
+      <p>© 2026 玩咖 WANT CAR。本站為預覽站，尚未投放廣告。</p>
+      <p>聯絡請用電子郵件 <a href="mailto:hanfourhuang@gmail.com">hanfourhuang@gmail.com</a></p>
+    </div>
   </div>
 </footer>
 <script src="/js/site.js" defer></script>
