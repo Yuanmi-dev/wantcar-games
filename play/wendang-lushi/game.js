@@ -56,6 +56,71 @@
     return -CFG.WHEEL_Y + CFG.WHEEL_R + 0.12;
   }
 
+  // ---------- 平面側視小黃車（考照練習風格，2026-12-15） ----------
+  // 平面側視小黃車：畫在和原本精靈相同尺寸的 canvas 上（1124×433，像素 0.0026923 m），
+  // 讓既有的損傷處理（凹陷變形、刮痕、車頂斷裂、保險桿脫落）照樣套用。
+  function flatBodyCanvas() {
+    const c = document.createElement("canvas"); c.width = 1124; c.height = 433;
+    const g = c.getContext("2d");
+    const YEL = "#f3be59", YEL_D = "#d9a23f", GLASS = "#426965", GLASS_R = "#658a80";
+    function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+    // 車身外框：小房車側影，車頭朝右
+    g.beginPath();
+    g.moveTo(22, 392);
+    g.lineTo(14, 262);
+    g.quadraticCurveTo(16, 214, 62, 204);      // 車尾
+    g.lineTo(214, 192);
+    g.quadraticCurveTo(262, 96, 352, 62);      // 後窗斜面
+    g.quadraticCurveTo(420, 30, 520, 28);      // 車頂
+    g.lineTo(612, 30);
+    g.quadraticCurveTo(700, 44, 778, 150);     // 前擋
+    g.lineTo(812, 184);
+    g.quadraticCurveTo(960, 190, 1056, 214);   // 引擎蓋
+    g.quadraticCurveTo(1108, 226, 1110, 276);
+    g.lineTo(1106, 372);
+    g.quadraticCurveTo(1102, 394, 1076, 394);
+    g.closePath();
+    g.fillStyle = YEL; g.fill();
+    // 車身下緣較深的一條（平面色塊）
+    g.save(); g.clip();
+    g.fillStyle = YEL_D; g.fillRect(0, 366, 1124, 90);
+    // 側窗
+    g.fillStyle = GLASS_R;
+    g.beginPath(); g.moveTo(262, 182); g.quadraticCurveTo(300, 104, 366, 80); g.lineTo(470, 76); g.lineTo(470, 182); g.closePath(); g.fill();
+    g.fillStyle = GLASS;
+    g.beginPath(); g.moveTo(492, 76); g.lineTo(606, 76); g.quadraticCurveTo(676, 86, 740, 182); g.lineTo(492, 182); g.closePath(); g.fill();
+    // 車門縫與門把
+    g.strokeStyle = "rgba(150,100,30,.55)"; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(481, 60); g.lineTo(481, 344); g.stroke();
+    g.fillStyle = "#b9852f"; rr(516, 206, 54, 14, 7); g.fill(); rr(372, 206, 54, 14, 7); g.fill();
+    // 頭燈、尾燈
+    g.fillStyle = "#fff8dd"; g.beginPath(); g.moveTo(1052, 222); g.quadraticCurveTo(1100, 228, 1102, 262); g.lineTo(1046, 262); g.closePath(); g.fill();
+    g.fillStyle = "#c4503c"; rr(16, 222, 40, 34, 8); g.fill();
+    g.restore();
+    // 輪拱（透明）
+    g.save(); g.globalCompositeOperation = "destination-out";
+    [244, 864].forEach(function (cx) { g.beginPath(); g.arc(cx, 367, 122, 0, Math.PI * 2); g.closePath(); g.fill(); });
+    g.restore();
+    return c;
+  }
+  function flatWheelCanvas() {
+    const c = document.createElement("canvas"); c.width = 220; c.height = 220;
+    const g = c.getContext("2d");
+    g.fillStyle = "#26383c"; g.beginPath(); g.arc(110, 110, 105, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#e9e3d2"; g.beginPath(); g.arc(110, 110, 56, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#9aa79c";
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; g.beginPath(); g.arc(110 + Math.cos(a) * 30, 110 + Math.sin(a) * 30, 8, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = "#597366"; g.beginPath(); g.arc(110, 110, 14, 0, Math.PI * 2); g.fill();
+    return c;
+  }
+  function flatRoofCanvas() {
+    const c = document.createElement("canvas"); c.width = 412; c.height = 52;
+    const g = c.getContext("2d");
+    g.fillStyle = "#f3be59";
+    g.beginPath(); g.moveTo(4, 40); g.quadraticCurveTo(30, 6, 120, 4); g.lineTo(300, 5); g.quadraticCurveTo(380, 10, 408, 44); g.lineTo(404, 50); g.lineTo(8, 50); g.closePath(); g.fill();
+    return c;
+  }
+
   // concept-03 精靈：車身朝右，單位為公尺；inBody 裡 y 朝上
   const SPRITE = {
     mPerPx: 0.0026923076923076926,
@@ -76,11 +141,11 @@
       left -= 1;
       if (left <= 0) spritesReady = true;
     }
-    keys.forEach(function (k) {
-      spriteImgs[k].onload = tick;
-      spriteImgs[k].onerror = tick;
-      spriteImgs[k].src = SPRITE[k].src;
-    });
+    // 改用程式畫的平面側視小黃車，尺寸與原精靈相同，損傷處理照舊
+    spriteImgs.body = flatBodyCanvas();
+    spriteImgs.wheel = flatWheelCanvas();
+    spriteImgs.roof = flatRoofCanvas();
+    keys.forEach(tick);
   })();
   function spriteOk(img) {
     if (!img) return false;
@@ -134,21 +199,27 @@
   };
 
   // ---------- 存檔 ----------
+  let storeExtra = {};
+  const STORE_FIELDS = ["stars", "bestTime", "unlocked", "muted", "endless", "daily"];
   function loadStore() {
     try {
-      const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+      const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {};
+      storeExtra = {};
+      Object.keys(s).forEach(function (k) { if (STORE_FIELDS.indexOf(k) < 0) storeExtra[k] = s[k]; });
       return {
         stars: s.stars || {},
         bestTime: s.bestTime || {},
         unlocked: s.unlocked || 1,
-        muted: !!s.muted
+        muted: !!s.muted,
+        endless: Object.assign({ best: 0, runs: 0 }, s.endless || {}),
+        daily: Object.assign({ date: "", best: 0, last: "", streak: 0, maxStreak: 0, runs: 0 }, s.daily || {})
       };
     } catch (e) {
-      return { stars: {}, bestTime: {}, unlocked: 1, muted: false };
+      return { stars: {}, bestTime: {}, unlocked: 1, muted: false, endless: { best: 0, runs: 0 }, daily: { date: "", best: 0, last: "", streak: 0, maxStreak: 0, runs: 0 } };
     }
   }
   function saveStore() {
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, storeExtra, store))); } catch (e) {}
   }
   let store = loadStore();
 
@@ -296,6 +367,17 @@
     const playing = st === "play" && !!car && !adsPaused && !botMode;
     const gas = playing && car ? (car.gas || 0) : 0;
     updateEngine(gas, playing);
+    if (playing && car.cargo.length && !cargoLost) {
+      const pot = car.cargo[0];
+      if (pot.body && !pot.broken) {
+        const v = pot.body.getLinearVelocity(), base = car.chassis.getLinearVelocityFromWorldPoint(pot.body.getPosition());
+        const tilt = car.chassis.getAngle();
+        const sliding = Math.abs((v.x-base.x)*Math.cos(tilt)+(v.y-base.y)*Math.sin(tilt));
+        if (sliding > .5 && tRun - audio.lastJarAt > 1) {
+          playSfx("land", {vol:.25}); audio.lastJarAt = tRun;
+        }
+      }
+    }
   }
   function tickImpactAudio() {
     if (st !== "play" || !car) return;
@@ -481,12 +563,21 @@
       pts.push({ x: nx, y: ny });
       x = nx; y = ny;
     }
+    const fdIce = { density: 0, friction: 0.13, filterCategoryBits: CAT.GROUND, filterMaskBits: 0xffff };
+    const fdWet = { density: 0, friction: 0.32, filterCategoryBits: CAT.GROUND, filterMaskBits: 0xffff };
+    let curSurface = "ground";
+    function fdFor(surface) {
+      if (surface === "ice") return fdIce;
+      if (surface === "wet") return fdWet;
+      return fdGround;
+    }
     function flush() {
       if (pts.length >= 2) {
-        paths.push(pts.map(function (p) { return { x: p.x, y: p.y }; }));
+        const surface = curSurface || "ground";
+        paths.push({ pts: pts.map(function (p) { return { x: p.x, y: p.y }; }), surface: surface });
         const shape = pts.length > 2 ? new pl.Chain(pts, false) : new pl.Edge(pts[0], pts[1]);
-        const fx = groundBody.createFixture({ shape: shape, ...fdGround });
-        fx.setUserData({ kind: "ground" });
+        const fx = groundBody.createFixture({ shape: shape, ...fdFor(surface) });
+        fx.setUserData({ kind: surface === "ice" || surface === "wet" ? surface : "ground" });
       }
       pts.length = 0;
     }
@@ -701,6 +792,106 @@
         fx.setUserData({ kind: "wall" });
         return api;
       },
+      surface(kind) {
+        flush();
+        curSurface = kind || "ground";
+        return api;
+      },
+      ice(len) {
+        flush();
+        curSurface = "ice";
+        push(x + len, y);
+        flush();
+        curSurface = "ground";
+        return api;
+      },
+      wet(len) {
+        flush();
+        curSurface = "wet";
+        push(x + len, y);
+        flush();
+        curSurface = "ground";
+        return api;
+      },
+      gate(opts) {
+        opts = opts || {};
+        flush();
+        const period = opts.period != null ? opts.period : 3.6;
+        const openFor = opts.openFor != null ? opts.openFor : 1.55;
+        const phase = opts.phase || 0;
+        const h = opts.h != null ? opts.h : 2.15;
+        const gx = x + 0.45;
+        const body = world.createBody({ type: "kinematic", position: { x: gx, y: y + h * 0.5 } });
+        const fx = body.createFixture({
+          shape: new pl.Box(0.16, h * 0.5),
+          density: 0, friction: 0.7,
+          filterCategoryBits: CAT.PROP, filterMaskBits: 0xffff
+        });
+        fx.setUserData({ kind: "gate" });
+        props.push({ kind: "gate", body: body, x: gx, y0: y, h: h, period: period, openFor: openFor, phase: phase, open: false });
+        pts.push({ x: x, y: y });
+        push(x + 1.15, y);
+        return api;
+      },
+      mover(opts) {
+        opts = opts || {};
+        flush();
+        const w = opts.w != null ? opts.w : 1.35;
+        const h = opts.h != null ? opts.h : 1.15;
+        const period = opts.period != null ? opts.period : 3.2;
+        const phase = opts.phase || 0;
+        const mx = x + w * 0.5 + 0.2;
+        const yDown = y + h * 0.5 + 0.02;
+        const yUp = yDown + 2.7;
+        const body = world.createBody({ type: "kinematic", position: { x: mx, y: yUp } });
+        const fx = body.createFixture({
+          shape: new pl.Box(w * 0.5, h * 0.5),
+          density: 0, friction: 0.55,
+          filterCategoryBits: CAT.PROP, filterMaskBits: 0xffff
+        });
+        fx.setUserData({ kind: "mover" });
+        props.push({ kind: "mover", body: body, x: mx, w: w, h: h, y0: y, yUp: yUp, yDown: yDown, period: period, openFor: opts.openFor, phase: phase, down: false });
+        pts.push({ x: x, y: y });
+        push(x + w + 0.7, y);
+        return api;
+      },
+      crossing(opts) {
+        opts = opts || {};
+        flush();
+        const gap = opts.gap != null ? opts.gap : 3.7;
+        const period = opts.period != null ? opts.period : 4.4;
+        const openFor = opts.openFor != null ? opts.openFor : 2.25;
+        const phase = opts.phase || 0;
+        const thick = 0.22;
+        const platW = gap + 0.6;
+        const y0 = y, x0 = x;
+        const inX = x0 + gap * 0.5;
+        const outX = inX + platW + 1.4;
+        const body = world.createBody({ type: "kinematic", position: { x: inX, y: y0 } });
+        const fx = body.createFixture({
+          shape: new pl.Box(platW * 0.5, thick),
+          density: 0, friction: 0.95,
+          filterCategoryBits: CAT.GROUND, filterMaskBits: 0xffff
+        });
+        fx.setUserData({ kind: "crossing" });
+        props.push({
+          kind: "crossing", body: body, x: inX, y0: y0, gap: gap, platW: platW, thick: thick,
+          inX: inX, outX: outX, period: period, openFor: openFor, phase: phase, open: true
+        });
+        x = x0 + gap;
+        pts.push({ x: x, y: y0 });
+        return api;
+      },
+      dockBay(zoneW, maxVx) {
+        const zw = zoneW == null ? 6.4 : zoneW;
+        const gx = x + 0.55;
+        push(x + zw + 0.35, y);
+        goal = { x: gx, y: y, w: zw, h: 3.6, stop: true, dock: true, maxVx: maxVx == null ? 2.4 : maxVx };
+        killY = Math.min(killY, y - 8);
+        flush();
+        x += 3.4;
+        return api;
+      },
       goal(pad) {
         const p = pad == null ? 8 : pad;
         const gx = x + 2.2;
@@ -734,10 +925,10 @@
 
   const LEVELS = [
     {
-      id: 1, name: "場地熱身", hint: "輕踩油門，到旗門前緩緩煞車。衝過頭會掉出斷崖。",
-      par3: 13, par2: 20, cargo: false,
-      bot: [{ x: 0, v: 4.6 }, { x: 12, v: 5.4 }, { x: 22, v: 4.2 }, { x: 30, v: 1.2 }],
-      build: function (b) { b.pad(8).flat(16).flat(6).goalStop(5.4); }
+      id: 1, name: "場地熱身", hint: "這是練習：輕輕加油，看到旗門就收油煞車。跑道夠長，慢慢停就過關；但油門踩死還是會衝出斷崖。",
+      par3: 21, par2: 30, cargo: false,
+      bot: [{ x: 0, v: 3.8 }, { x: 14, v: 4.6 }, { x: 28, v: 3.4 }, { x: 40, v: 1.15 }],
+      build: function (b) { b.pad(10).flat(22).flat(10).goalStop(7.4, 3.8); }
     },
     {
       id: 2, name: "緩坡來回", hint: "上坡多給一點油，下坡先收。谷底太快會衝不上對向斜坡，甚至飛出去。",
@@ -847,6 +1038,80 @@
         b.pad(8).flat(4).slope(7, 2.3).flat(2.2).slope(6, -2.3).flat(3)
           .bridge(8, 1.1).flat(4).leap(1.85, 0.52, 7.0).flat(3)
           .bump(4.2, 0.55).flat(3).bump(4, 0.5).flat(8).goalStop(5.6, 3.4);
+      }
+    },
+    {
+      id: 13, name: "結冰下坡", hint: "下坡是結冰路面，抓地力很差。先收油，在冰上輕煞，太快會滑出去或撞牆翻車。",
+      par3: 28, par2: 40, cargo: false,
+      bot: [
+        { x: 0, v: 4.2 }, { x: 12, v: 4.6 }, { x: 20, v: 2.2 }, { x: 30, v: 1.6 },
+        { x: 42, v: 2.4 }, { x: 54, v: 1.2 }
+      ],
+      build: function (b) {
+        b.pad(8).flat(6).slope(5, 0.7).flat(2)
+          .surface("ice").slope(11, -2.55).flat(4).surface("ground")
+          .slope(4, 1.65).flat(8).goalStop(5.4, 3.0);
+      }
+    },
+    {
+      id: 14, name: "活動棧橋", hint: "缺口上的棧橋會定時移開。等橋回來再過，衝太快會直接掉進缺口。",
+      par3: 26, par2: 38, cargo: false,
+      bot: [
+        { x: 0, v: 4.4 }, { x: 12, v: 4.2 }, { x: 20, v: 1.4 }, { x: 30, v: 4.0 },
+        { x: 42, v: 1.3 }, { x: 52, v: 3.8 }, { x: 64, v: 1.2 }
+      ],
+      build: function (b) {
+        b.pad(8).flat(12).crossing({ period: 4.6, openFor: 2.7, phase: 0, gap: 3.2 }).flat(12).goalStop(5.4, 3.0);
+      }
+    },
+    {
+      id: 15, name: "定時閘門", hint: "閘門會定時開合。停在門外等到打開，硬闖會撞門。",
+      par3: 35, par2: 48, cargo: false,
+      bot: [
+        { x: 0, v: 4.2 }, { x: 12, v: 3.8 }, { x: 20, v: 1.2 }, { x: 30, v: 3.6 },
+        { x: 40, v: 1.2 }, { x: 52, v: 2.4 }, { x: 64, v: 1.15 }
+      ],
+      build: function (b) {
+        b.pad(8).flat(12).gate({ period: 4.4, openFor: 2.15, phase: 0 }).flat(12)
+          .gate({ period: 4.4, openFor: 2.15, phase: 2.5 }).flat(10).goalStop(5.4, 3.0);
+      }
+    },
+    {
+      id: 16, name: "碼頭卸貨", hint: "把陶罐完整停進卸貨月台。顛簸會弄掉罐子；衝過頭會掉進海裡，沒卸到也不算過關。",
+      par3: 36, par2: 50, cargo: true,
+      bot: [
+        { x: 0, v: 3.4 }, { x: 10, v: 3.6 }, { x: 20, v: 3.0 }, { x: 32, v: 2.6 },
+        { x: 44, v: 1.8 }, { x: 56, v: 1.15 }
+      ],
+      build: function (b) {
+        b.pad(8).flat(6).bump(3.6, 0.42).flat(5).slope(5, 0.55).slope(5, -0.55)
+          .flat(6).bump(3.4, 0.36).flat(8).dockBay(6.6, 2.3);
+      }
+    },
+    {
+      id: 17, name: "夜路風雨", hint: "夜路視線差，潮濕路面容易滑，坡頂還有側風。慢開、看清再過，油門踩死會被吹出去。",
+      par3: 36, par2: 50, cargo: false, night: true,
+      wind: { x0: 28, x1: 48, fx: 0, fy: 22 },
+      bot: [
+        { x: 0, v: 3.8 }, { x: 12, v: 4.0 }, { x: 22, v: 2.4 }, { x: 34, v: 3.2 },
+        { x: 46, v: 2.0 }, { x: 58, v: 1.2 }
+      ],
+      build: function (b) {
+        b.pad(8).flat(6).wet(8).flat(3).slope(6, 1.35).flat(3)
+          .surface("wet").slope(8, -1.6).flat(4).surface("ground")
+          .crest(7, 1.05, 0).flat(8).goalStop(5.4, 3.0);
+      }
+    },
+    {
+      id: 18, name: "綜合夜試", hint: "夜路裡先等棧橋回來再過，潮濕路段別催油，最後把陶罐完整停進卸貨月台。",
+      par3: 28, par2: 42, cargo: true, night: true,
+      bot: [
+        { x: 0, v: 3.2 }, { x: 12, v: 3.6 }, { x: 22, v: 2.0 }, { x: 36, v: 3.4 },
+        { x: 50, v: 2.0 }, { x: 64, v: 1.15 }
+      ],
+      build: function (b) {
+        b.pad(8).flat(12).crossing({ period: 5.0, openFor: 3.1, phase: 0, gap: 2.9 })
+          .flat(8).wet(6).flat(6).dockBay(6.6, 2.3);
       }
     }
   ];
@@ -1330,113 +1595,85 @@
     }
   }
   function paintBodyDecals(g, w, h, d) {
-    function seedRnd(seed) {
-      let s0 = (seed >>> 0) || 1;
-      return function () { s0 = (s0 * 1664525 + 1013904223) >>> 0; return s0 / 4294967296; };
-    }
-    function strokes(x0, y0, x1, y1, amt, seed) {
-      if (amt < CFG.DMG_LIGHT) return;
-      const rnd = seedRnd(seed);
-      const t = Math.max(0, (amt - CFG.DMG_LIGHT) / (1 - CFG.DMG_LIGHT));
-      const n = 3 + Math.floor(t * 12);
-      g.save();
-      g.globalCompositeOperation = "source-atop";
-      // 先鋪一層髒污，讓刮痕在縮小後仍看得出；輕微時較淡
-      if (amt >= CFG.DMG_LIGHT) {
-        g.fillStyle = "rgba(32,24,16," + (0.06 + t * 0.26) + ")";
-        for (let i = 0; i < 2 + Math.floor(amt * 3); i++) {
-          const x = x0 + rnd() * (x1 - x0);
-          const y = y0 + rnd() * (y1 - y0);
-          g.beginPath();
-          g.ellipse(x, y, (x1 - x0) * (0.18 + rnd() * 0.22), (y1 - y0) * (0.12 + rnd() * 0.18), rnd() * 0.8, 0, Math.PI * 2);
-          g.fill();
-        }
-      }
-      g.strokeStyle = "rgba(18,12,8," + (0.34 + t * 0.5) + ")";
-      g.lineWidth = Math.max(7, w * 0.008) + amt * w * 0.01;
-      g.lineCap = "round";
+    // 平面畫風的損傷：凹陷＝幾塊深一點的黃色平面色塊；刮痕＝幾條細線；裂窗＝乾淨的細白裂線。不畫焦黑、髒污。
+    const DENT = "#d9a23f", LINE = "#a8742a";
+    g.save();
+    g.globalCompositeOperation = "source-atop";
+    function dents(list, amt) {
+      if (amt < CFG.DMG_DENT) return;
+      const n = amt >= CFG.DMG_HEAVY ? list.length : Math.max(1, list.length - 1);
+      g.fillStyle = DENT;
       for (let i = 0; i < n; i++) {
-        const x = x0 + rnd() * (x1 - x0);
-        const y = y0 + rnd() * (y1 - y0);
-        const a = (rnd() - 0.45) * 0.9;
-        const len = w * (0.05 + rnd() * (0.07 + amt * 0.08));
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len * 0.42);
+        const q = list[i];
+        g.beginPath(); g.moveTo(q[0][0] * w, q[0][1] * h);
+        for (let k = 1; k < q.length; k++) g.lineTo(q[k][0] * w, q[k][1] * h);
+        g.closePath(); g.fill();
+      }
+    }
+    function scratches(list, amt) {
+      if (amt < CFG.DMG_LIGHT) return;
+      const n = amt >= CFG.DMG_DENT ? list.length : Math.min(2, list.length);
+      g.strokeStyle = "#9c6a24"; g.lineWidth = 5; g.lineCap = "round";
+      for (let i = 0; i < n; i++) {
+        const q = list[i];
+        g.beginPath(); g.moveTo(q[0] * w, q[1] * h);
+        for (let k = 2; k < q.length; k += 2) g.lineTo(q[k] * w, q[k + 1] * h);
+        g.stroke();
+      }
+    }
+    // 精靈朝右：車頭在右側。凹陷色塊（固定位置，避免雜亂）
+    dents([[[0.80, 0.62], [1.00, 0.66], [0.96, 0.80], [0.84, 0.82]], [[0.72, 0.50], [0.80, 0.50], [0.78, 0.60], [0.71, 0.58]]], d.front);
+    dents([[[0.02, 0.56], [0.13, 0.54], [0.15, 0.70], [0.02, 0.72]], [[0.04, 0.76], [0.17, 0.78], [0.14, 0.86], [0.03, 0.85]]], d.rear);
+    dents([[[0.40, 0.56], [0.52, 0.54], [0.54, 0.66], [0.42, 0.68]], [[0.55, 0.70], [0.64, 0.68], [0.62, 0.78], [0.54, 0.79]]], d.side);
+    dents([[[0.36, 0.08], [0.50, 0.08], [0.48, 0.13], [0.37, 0.13]]], d.roof);
+    scratches([[0.80, 0.62, 0.95, 0.60], [0.84, 0.74, 0.97, 0.72], [0.76, 0.84, 0.90, 0.83]], d.front);
+    scratches([[0.04, 0.62, 0.18, 0.60], [0.05, 0.76, 0.20, 0.75], [0.06, 0.50, 0.16, 0.49]], d.rear);
+    scratches([[0.34, 0.78, 0.50, 0.77], [0.46, 0.84, 0.62, 0.83], [0.36, 0.52, 0.44, 0.51]], d.side);
+    scratches([[0.30, 0.10, 0.44, 0.10], [0.46, 0.12, 0.56, 0.12]], d.roof);
+    // 裂窗：前側窗（約 x 492–740、y 76–182）上的細白裂線
+    if (d.front >= 0.45 || d.roof >= 0.4) {
+      const amt = Math.max(d.front, d.roof);
+      const cx = w * 0.545, cy = h * 0.30;
+      g.save();
+      g.beginPath(); g.moveTo(492, 76); g.lineTo(606, 76); g.quadraticCurveTo(676, 86, 740, 182); g.lineTo(492, 182); g.closePath(); g.clip();
+      g.strokeStyle = "#f4fbf7"; g.lineWidth = 3.2; g.lineCap = "round"; g.lineJoin = "round";
+      const rays = [[-1, -0.35], [-0.55, -0.9], [0.35, -0.95], [0.95, -0.3], [0.8, 0.75], [-0.2, 1], [-0.95, 0.55]];
+      const n = amt >= CFG.DMG_HEAVY ? rays.length : 4;
+      for (let i = 0; i < n; i++) {
+        const r = rays[i], L = 46 + (i % 3) * 10;
+        g.beginPath(); g.moveTo(cx, cy);
+        g.lineTo(cx + r[0] * L * 0.55 + 4, cy + r[1] * L * 0.5 - 3);
+        g.lineTo(cx + r[0] * L, cy + r[1] * L * 0.9);
         g.stroke();
       }
       if (amt >= CFG.DMG_DENT) {
-        const dent = (amt - CFG.DMG_DENT) / (1 - CFG.DMG_DENT);
-        for (let i = 0; i < 2 + Math.floor(amt * 3); i++) {
-          const x = x0 + rnd() * (x1 - x0);
-          const y = y0 + rnd() * (y1 - y0);
-          const rx = w * (0.035 + rnd() * 0.05 + dent * 0.03);
-          const ry = h * (0.06 + rnd() * 0.08);
-          g.fillStyle = "rgba(12,8,6," + (0.22 + dent * 0.32) + ")";
-          g.beginPath();
-          g.ellipse(x, y, rx, ry, rnd() * 1.1, 0, Math.PI * 2);
-          g.fill();
-          g.strokeStyle = "rgba(8,6,4," + (0.35 + dent * 0.3) + ")";
-          g.lineWidth = Math.max(3, w * 0.004);
-          g.stroke();
-        }
-      }
-      g.restore();
-    }
-    // 精靈朝右：車頭在右側
-    strokes(w * 0.70, h * 0.38, w * 0.98, h * 0.92, d.front, 11);
-    strokes(w * 0.02, h * 0.28, w * 0.28, h * 0.88, d.rear, 29);
-    strokes(w * 0.30, h * 0.42, w * 0.68, h * 0.90, d.side, 47);
-    strokes(w * 0.22, h * 0.04, w * 0.58, h * 0.28, d.roof, 67);
-    if (d.front >= 0.45 || d.roof >= 0.4) {
-      const amt = Math.max(d.front, d.roof);
-      const rnd = seedRnd(91);
-      // 側窗中心大約在精靈中前上緣
-      const cx = w * 0.55, cy = h * 0.30;
-      g.save();
-      g.globalCompositeOperation = "source-atop";
-      g.fillStyle = "rgba(20,28,36," + (0.10 + amt * 0.16) + ")";
-      g.beginPath();
-      g.ellipse(cx, cy, w * 0.11, h * 0.16, -0.15, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = "rgba(230,236,240," + (0.55 + amt * 0.35) + ")";
-      g.lineWidth = Math.max(3, w * 0.0035);
-      g.lineCap = "round";
-      for (let i = 0; i < 7 + Math.floor(amt * 6); i++) {
-        const a = rnd() * Math.PI * 2;
-        const len = w * (0.04 + rnd() * 0.09);
         g.beginPath();
-        g.moveTo(cx, cy);
-        g.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len * 0.75);
-        g.stroke();
-        if (rnd() > 0.4) {
-          const mid = 0.35 + rnd() * 0.4;
-          const bx = cx + Math.cos(a) * len * mid, by = cy + Math.sin(a) * len * mid * 0.75;
-          const ba = a + (rnd() - 0.5) * 1.5;
-          g.beginPath();
-          g.moveTo(bx, by);
-          g.lineTo(bx + Math.cos(ba) * w * 0.03, by + Math.sin(ba) * h * 0.04);
-          g.stroke();
+        for (let i = 0; i < n; i++) {
+          const r = rays[i], L = (46 + (i % 3) * 10) * 0.55;
+          const x = cx + r[0] * L, y = cy + r[1] * L * 0.9;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
         }
+        g.closePath(); g.stroke();
       }
       g.restore();
     }
+    g.restore();
     if (d.bumperOff) {
+      // 前保險桿脫落：切掉車頭下緣前段，露出平面的深黃色斷面（不塗黑）
       g.save();
       g.globalCompositeOperation = "destination-out";
       g.beginPath();
-      g.moveTo(w * 0.86, h * 0.55);
-      g.lineTo(w, h * 0.52);
+      g.moveTo(w * 0.955, h * 0.70);
+      g.lineTo(w, h * 0.68);
       g.lineTo(w, h);
-      g.lineTo(w * 0.78, h);
-      g.lineTo(w * 0.84, h * 0.72);
+      g.lineTo(w * 0.94, h);
       g.closePath();
       g.fill();
       g.restore();
       g.save();
       g.globalCompositeOperation = "source-atop";
-      g.fillStyle = "rgba(28,24,20,0.85)";
-      g.fillRect(w * 0.80, h * 0.58, w * 0.08, h * 0.42);
+      g.fillStyle = "#c8912f";
+      g.fillRect(w * 0.945, h * 0.69, w * 0.02, h * 0.31);
       g.restore();
     }
   }
@@ -1451,7 +1688,7 @@
     const c = document.createElement("canvas");
     c.width = w; c.height = h;
     const g = c.getContext("2d");
-    const warp = !fxIsLow() && (d.front >= CFG.DMG_DENT || d.rear >= CFG.DMG_DENT);
+    const warp = false; // 平面畫風：不做切片變形，凹陷改畫平面色塊
     if (warp) warpBodySlices(g, base, w, h, d.front, d.rear);
     else g.drawImage(base, 0, 0);
     paintBodyDecals(g, w, h, d);
@@ -1471,22 +1708,20 @@
     c.width = w; c.height = h;
     const g = c.getContext("2d");
     g.drawImage(base, 0, 0);
+    // 平面畫風：輪胎損傷＝輪圈上幾道深色短痕，重度時輪圈變暗；不畫放射裂紋
     g.globalCompositeOperation = "source-atop";
-    g.strokeStyle = "rgba(230,230,230," + (0.25 + wd * 0.4) + ")";
-    g.lineWidth = 2;
-    const n = 3 + Math.floor(wd * 4);
-    for (let i = 0; i < n; i++) {
-      const a = i * 1.7 + wd;
-      g.beginPath();
-      g.moveTo(w * 0.5, h * 0.5);
-      g.lineTo(w * 0.5 + Math.cos(a) * w * 0.46, h * 0.5 + Math.sin(a) * h * 0.46);
-      g.stroke();
-    }
     if (wd >= CFG.DMG_HEAVY) {
-      g.fillStyle = "rgba(0,0,0,0.28)";
+      g.fillStyle = "#8d9790";
+      g.beginPath(); g.arc(w * 0.5, h * 0.5, w * 0.255, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = "#597366"; g.lineWidth = 4; g.lineCap = "round";
+    const n = wd >= CFG.DMG_DENT ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.1 + 0.4;
       g.beginPath();
-      g.ellipse(w * 0.62, h * 0.38, w * 0.12, h * 0.08, 0.4, 0, Math.PI * 2);
-      g.fill();
+      g.moveTo(w * 0.5 + Math.cos(a) * w * 0.33, h * 0.5 + Math.sin(a) * h * 0.33);
+      g.lineTo(w * 0.5 + Math.cos(a + 0.35) * w * 0.45, h * 0.5 + Math.sin(a + 0.35) * h * 0.45);
+      g.stroke();
     }
     dmgWheelCache[which] = c;
     dmgWheelKey[which] = key;
@@ -1496,15 +1731,19 @@
     if (!car || !car.dmg || !car.dmg.bumperBody) return;
     const b = car.dmg.bumperBody;
     inBody(b, function () {
-      ctx.fillStyle = "#c9c3b6";
-      ctx.strokeStyle = "#6f6a62";
-      ctx.lineWidth = 0.03;
+      // 平面畫風：脫落的前保險桿用車身同色系，簡單描邊
+      ctx.fillStyle = "#e6a745";
+      ctx.strokeStyle = "#b9852f";
+      ctx.lineWidth = 0.022;
       ctx.beginPath();
-      ctx.rect(-0.22, -0.08, 0.44, 0.16);
+      ctx.moveTo(-0.22, -0.07); ctx.lineTo(0.17, -0.07);
+      ctx.quadraticCurveTo(0.22, -0.07, 0.22, -0.02);
+      ctx.lineTo(0.22, 0.07); ctx.lineTo(-0.22, 0.07);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#3c3a36";
-      ctx.fillRect(-0.20, -0.08, 0.40, 0.04);
+      ctx.fillStyle = "#d9a23f";
+      ctx.fillRect(-0.20, 0.03, 0.40, 0.035);
     });
   }
 
@@ -1791,61 +2030,27 @@
     ctx.closePath();
     ctx.save();
     ctx.clip();
-    // 先鋪最深的暖褐色，避免底部出現空洞或死黑塊
-    ctx.fillStyle = "#3c2618";
+    // 平面土層：平塗色塊，沒有紋理、描邊與埋藏細節
+    const night = nightOn();
+    ctx.fillStyle = night ? "#6e5440" : "#8f6848";
     ctx.fillRect(-8, -8, viewW + 16, viewH + 64);
-    const bands = fxIsLow()
-      ? [
-          { d0: 0, d1: 0.3, c0: "#e2c388", c1: "#d0a45c" },
-          { d0: 0.3, d1: 1.2, c0: "#c08a48", c1: "#8d552e" },
-          { d0: 1.2, d1: 3.2, c0: "#7a4a28", c1: "#5c3420" },
-          { d0: 3.2, d1: 6.5, c0: "#52301c", c1: "#422818" },
-          { d0: 6.5, d1: 80, c0: "#3f2618", c1: "#332014" }
-        ]
-      : [
-          { d0: 0, d1: 0.22, c0: "#ecd39a", c1: "#dcb56a" },
-          { d0: 0.22, d1: 0.62, c0: "#d6a45c", c1: "#c08644" },
-          { d0: 0.62, d1: 1.15, c0: "#b47c40", c1: "#9a632f" },
-          { d0: 1.15, d1: 1.85, c0: "#966034", c1: "#7e4c28" },
-          { d0: 1.85, d1: 2.7, c0: "#8a552e", c1: "#704226" },
-          { d0: 2.7, d1: 3.7, c0: "#7a4a28", c1: "#643c20" },
-          { d0: 3.7, d1: 5.0, c0: "#6b3e24", c1: "#57321c" },
-          { d0: 5.0, d1: 6.5, c0: "#5c3420", c1: "#4c2c1c" },
-          { d0: 6.5, d1: 8.4, c0: "#522e1c", c1: "#452818" },
-          { d0: 8.4, d1: 10.8, c0: "#4a2a1a", c1: "#3f2418" },
-          { d0: 10.8, d1: 80, c0: "#3f2418", c1: "#332016" }
-        ];
+    const bands = [
+      { d0: 0, d1: 0.34, c: night ? "#9a7b5a" : "#b08a60" },
+      { d0: 0.34, d1: 1.5, c: night ? "#806249" : "#a07a52" },
+      { d0: 1.5, d1: 80, c: night ? "#6e5440" : "#8f6848" }
+    ];
     for (let i = 0; i < bands.length; i++) {
-      const b = bands[i];
-      const top = offsetSurface(pts, function (x) { return wobbleDepth(x, b.d0, i); });
-      const cap = b.d1 >= 40 ? 24 : b.d1;
-      const bot = offsetSurface(pts, function (x) { return wobbleDepth(x, cap, i + 1); });
-      if (b.d1 >= 40) {
-        for (let k = 0; k < bot.length; k++) bot[k].y = Math.max(bot[k].y, bottom);
-      }
-      fillBand(top, bot, b.c0, b.c1);
-      if (!fxIsLow() && i > 0) {
-        ctx.beginPath();
-        tracePoly(top);
-        ctx.strokeStyle = "rgba(48,24,10,0.36)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.strokeStyle = "rgba(220,180,110,0.12)";
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-      }
+      const bd = bands[i];
+      const top = offsetSurface(pts, function () { return bd.d0; });
+      const bot = offsetSurface(pts, function () { return bd.d1; });
+      if (bd.d1 >= 40) for (let k = 0; k < bot.length; k++) bot[k].y = Math.max(bot[k].y, bottom);
+      ctx.beginPath();
+      tracePoly(top);
+      for (let k = bot.length - 1; k >= 0; k--) ctx.lineTo(bot[k].x, bot[k].y);
+      ctx.closePath();
+      ctx.fillStyle = bd.c;
+      ctx.fill();
     }
-    applyDirtPattern(fxIsLow() ? 0.18 : 0.32);
-    // 草唇下方的環境遮蔽，沿地表走
-    const aoTop = offsetSurface(pts, function () { return 0; });
-    const aoBot = offsetSurface(pts, function (x) { return 0.16 + hash01((x * 9) | 0) * 0.08; });
-    ctx.beginPath();
-    tracePoly(aoTop);
-    for (let i = aoBot.length - 1; i >= 0; i--) ctx.lineTo(aoBot[i].x, aoBot[i].y);
-    ctx.closePath();
-    ctx.fillStyle = "rgba(40,22,10,0.32)";
-    ctx.fill();
-    if (!fxIsLow()) drawBuriedDetails(pts);
     ctx.restore();
   }
   function drawBuriedDetails(pts) {
@@ -1937,20 +2142,30 @@
       ctx.restore();
     }
   }
+  function pathPts(path) {
+    return (path && path.pts) ? path.pts : path;
+  }
+  function pathSurface(path) {
+    return (path && path.surface) ? path.surface : "ground";
+  }
   function drawTerrain() {
     if (!meta || !meta.paths || !meta.paths.length) return;
     for (let i = 0; i < meta.paths.length; i++) {
-      const pts = meta.paths[i];
+      const path = meta.paths[i];
+      const pts = pathPts(path);
+      const surface = pathSurface(path);
       if (!pts || pts.length < 2) continue;
       fillContourSection(pts);
-      strokeGrassEdge(function () {
-        ctx.beginPath();
-        for (let k = 0; k < pts.length; k++) {
-          const x = wx(pts[k].x), y = wy(pts[k].y) - 2;
-          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (surface === "ice" || surface === "wet") {
+        // 冰面／濕地表面帶同樣從物理地面線往下畫，上緣＝輪子接觸線
+        fillSurfaceBand(pts, surface === "ice" ? "rgba(190,230,255,0.92)" : "rgba(70,110,140,0.55)", surface === "ice" ? 10 : 8);
+        if (surface === "ice" && !fxIsLow()) {
+          fillSurfaceBand(pts, "rgba(255,255,255,0.55)", 3);
         }
-      });
-      strokeGrassBlades(pts);
+      } else {
+        fillSurfaceBand(pts);
+        // 平面畫風：不畫草葉
+      }
     }
   }
   function drawMenuGround() {
@@ -1962,35 +2177,23 @@
       pts.push({ x: x, y: (viewH * camAy - y0) / ppm + camY + Math.sin(i * 0.7) * 0.25 });
     }
     fillContourSection(pts);
-    strokeGrassEdge(function () {
-      ctx.beginPath();
-      for (let i = 0; i < pts.length; i++) {
-        const x = wx(pts[i].x), y = wy(pts[i].y) - 2;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-    });
+    fillSurfaceBand(pts);
   }
-  function strokeGrassEdge(drawTop) {
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "rgba(20,10,4,0.55)";
-    ctx.lineWidth = 16;
-    drawTop(); ctx.stroke();
-    ctx.strokeStyle = "#6a3c1c";
-    ctx.lineWidth = 11;
-    drawTop(); ctx.stroke();
-    ctx.strokeStyle = "#3f6a1c";
-    ctx.lineWidth = 9;
-    drawTop(); ctx.stroke();
-    ctx.strokeStyle = "#5f8f2c";
-    ctx.lineWidth = 6.2;
-    drawTop(); ctx.stroke();
-    ctx.strokeStyle = "#9ccc58";
-    ctx.lineWidth = 3.2;
-    drawTop(); ctx.stroke();
-    ctx.strokeStyle = "rgba(236,255,190,0.7)";
-    ctx.lineWidth = 1.35;
-    drawTop(); ctx.stroke();
+  // 平面畫風的地表：綠色表面帶的「上緣」就是物理地面線（輪子接觸的位置），
+  // 帶子往下畫，跟著地形多邊形的上緣走（平地、斜坡、起伏都一樣）。
+  // 舊畫法是以地面線上方 2px 為中心、寬 9px 的描邊，上緣比地面高約 6.5px，看起來像浮在路面上方的草帶。
+  const SURFACE_BAND_PX = 9;
+  function fillSurfaceBand(pts, color, px) {
+    if (!pts || pts.length < 2) return;
+    const depth = (px || SURFACE_BAND_PX) / ppm;
+    const top = offsetSurface(pts, function () { return 0; });
+    const bot = offsetSurface(pts, function () { return depth; });
+    ctx.beginPath();
+    tracePoly(top);
+    for (let k = bot.length - 1; k >= 0; k--) ctx.lineTo(bot[k].x, bot[k].y);
+    ctx.closePath();
+    ctx.fillStyle = color || (nightOn() ? "#b4d68c" : "#8fb073");
+    ctx.fill();
   }
   function strokeGrassBlades(pts) {
     if (fxIsLow() || !pts || pts.length < 2) return;
@@ -2019,6 +2222,7 @@
     ctx.restore();
   }
   function getLitSprite(img, kind) {
+    return img; // 平面畫風：不加高光
     if (!spriteOk(img) || fxIsLow()) return img;
     if (kind === "body" && litBody && litBody._src === img) return litBody;
     if (kind === "wheel" && litWheel && litWheel._src === img) return litWheel;
@@ -2078,7 +2282,7 @@
 
   function setupLevel(id, opts) {
     opts = opts || {};
-    level = levelById(id);
+    level = (id && typeof id === "object") ? id : levelById(id);
     if (world) { /* drop refs; new world replaces */ }
     world = new pl.World({ gravity: { x: 0, y: -CFG.GRAVITY } });
     const b = makeBuilder(world);
@@ -2200,7 +2404,14 @@
   }
 
   function finishRun(ok, reason) {
-    if (st === "result") return;
+    if (st === "result" || st === "stageclear") return;
+    if (mode !== "level") {
+      const cargoOk = !level.cargo || !cargoLost;
+      if (ok && !cargoOk) { ok = false; reason = cargoFailReason || "陶罐掉了"; }
+      if (ok && car && car.dmg && car.dmg.wrecked) { ok = false; reason = wreckReason || "車子報廢了"; }
+      finishStage(ok, reason || (ok ? "停穩了" : "失敗"));
+      return;
+    }
     const cargoOk = !level.cargo || !cargoLost;
     if (ok && !cargoOk) {
       ok = false;
@@ -2237,6 +2448,60 @@
   }
 
   // ---------- 逐步模擬 ----------
+  function stepSpecials(t, dt) {
+    if (!meta) return;
+    const props = meta.props || [];
+    for (let i = 0; i < props.length; i++) {
+      const pr = props[i];
+      if (!pr || !pr.body) continue;
+      if (pr.kind === "gate" || pr.kind === "mover") {
+        const ph = ((t + (pr.phase || 0)) % pr.period + pr.period) % pr.period;
+        const openFor = pr.openFor != null ? pr.openFor : pr.period * 0.5;
+        const wantOpen = ph < openFor;
+        const closedY = pr.kind === "gate" ? (pr.y0 + pr.h * 0.5) : pr.yDown;
+        const openY = pr.kind === "gate" ? (pr.y0 + pr.h * 0.5 + 2.6) : pr.yUp;
+        const ty = wantOpen ? openY : closedY;
+        const cur = pr.body.getPosition();
+        const dy = ty - cur.y;
+        if (Math.abs(dy) < 0.05) {
+          pr.body.setLinearVelocity({ x: 0, y: 0 });
+          pr.body.setTransform({ x: cur.x, y: ty }, 0);
+        } else {
+          let vy = dy * 7;
+          if (vy > 3.2) vy = 3.2;
+          if (vy < -3.2) vy = -3.2;
+          pr.body.setLinearVelocity({ x: 0, y: vy });
+        }
+        const bottom = (Math.abs(dy) < 0.05 ? ty : cur.y) - pr.h * 0.5;
+        const roadY = pr.y0 != null ? pr.y0 : (pr.yDown - pr.h * 0.5);
+        pr.open = bottom > roadY + 1.55;
+        pr.down = !pr.open;
+      } else if (pr.kind === "crossing") {
+        const ph = ((t + (pr.phase || 0)) % pr.period + pr.period) % pr.period;
+        const wantOpen = ph < pr.openFor;
+        const tx = wantOpen ? pr.inX : pr.outX;
+        const cur = pr.body.getPosition();
+        const dx = tx - cur.x;
+        if (Math.abs(dx) < 0.06) {
+          pr.body.setLinearVelocity({ x: 0, y: 0 });
+          pr.body.setTransform({ x: tx, y: pr.y0 }, 0);
+        } else {
+          let vx = dx * 6;
+          if (vx > 3.4) vx = 3.4;
+          if (vx < -3.4) vx = -3.4;
+          pr.body.setLinearVelocity({ x: vx, y: 0 });
+        }
+        pr.open = Math.abs((Math.abs(dx) < 0.06 ? tx : cur.x) - pr.inX) < Math.max(0.55, pr.platW * 0.22);
+      }
+    }
+    if (level && level.wind && car && car.chassis && (st === "play")) {
+      const w = level.wind;
+      const p = car.chassis.getPosition();
+      if (p.x >= (w.x0 || 0) && p.x <= (w.x1 != null ? w.x1 : 1e9)) {
+        car.chassis.applyForceToCenter({ x: w.fx || 0, y: w.fy || 0 }, true);
+      }
+    }
+  }
   function stepSim(dt) {
     if (!world || !car) return;
     if (!botMode) updatePedalStrength(dt);
@@ -2251,11 +2516,13 @@
       applyDrive(car);
       stepVfx(dt);
       if (motorAt === 0 && (car.gas || car.brake)) motorAt = performance.now();
+      stepSpecials(tRun, dt);
     } else {
       car.gas = 0; car.brake = 0;
       updateRevState(dt);
       applyDrive(car);
       if (st === "result") stepVfx(dt);
+      stepSpecials(tRun, dt);
     }
     world.step(dt, CFG.VEL_IT, CFG.POS_IT);
     world.clearForces();
@@ -2291,7 +2558,7 @@
     tickImpactAudio();
     const p = car.chassis.getPosition();
     if (p.y < (meta.killY != null ? meta.killY : CFG.KILL_Y)) {
-      finishRun(false, "掉出跑道");
+      finishRun(false, (meta.goal && meta.goal.dock) ? "掉出碼頭" : "掉出跑道");
       return;
     }
     if (wreckReason) {
@@ -2310,7 +2577,8 @@
       tGoal = 0;
     } else if (inGoal() && chassisUpright()) {
       tGoal += dt;
-      if (tGoal >= CFG.GOAL_HOLD) finishRun(true, "穩當到達");
+      const hold = (meta.goal && meta.goal.dock) ? Math.max(CFG.GOAL_HOLD, 0.55) : CFG.GOAL_HOLD;
+      if (tGoal >= hold) finishRun(true, (meta.goal && meta.goal.dock) ? "卸貨完成" : "穩當到達");
     } else {
       tGoal = 0;
     }
@@ -2387,6 +2655,27 @@
     if (meta && meta.goal && meta.goal.stop) {
       const d = meta.goal.x - p.x;
       if (d < 9) want = Math.min(want, 1.15 + Math.max(0, d) * 0.28);
+    }
+    if (meta && meta.props) {
+      for (let i = 0; i < meta.props.length; i++) {
+        const pr = meta.props[i];
+        if (!pr || (pr.kind !== "gate" && pr.kind !== "mover" && pr.kind !== "crossing")) continue;
+        const d = pr.x - p.x;
+        if (pr.kind === "crossing") {
+          const lip = (pr.gap || 3.6) * 0.5 + 1.0;
+          if (!pr.open && d > -1 && d < 10) {
+            want = Math.min(want, d < lip + 1.4 ? 0 : 0.45);
+          } else if (pr.open && d > -1 && d < 11) {
+            want = Math.max(want, level && level.cargo ? 3.3 : 5.2);
+          }
+        } else {
+          if (d > -1.0 && d < 10 && !pr.open) {
+            want = Math.min(want, d < 6.0 ? 0 : 0.4);
+          } else if (d > 0 && d < 7 && pr.open) {
+            want = Math.max(want, 4.2);
+          }
+        }
+      }
     }
     const err = want - v.x;
     const pitch = wrapAng(car.chassis.getAngle());
@@ -2622,55 +2911,56 @@
     ctx.fillStyle = ng;
     ctx.fill();
   }
+  // 夜路：平面夜色（較亮的藏青天空、平面月亮、亮一點的地表帶），不加整片暗幕
+  function nightOn() { return !!(world && level && level.night); }
+  function drawFlatHills(horizon) {
+    // 兩層平面遠山，隨鏡頭緩慢平移
+    const night = nightOn();
+    const layers = [
+      { c: night ? "#45658a" : "#c3d6bd", h: Math.min(viewH * 0.20, 150), par: 0.08, wl: 520, ph: 0.0 },
+      { c: night ? "#557698" : "#a9c69c", h: Math.min(viewH * 0.12, 96), par: 0.2, wl: 360, ph: 1.7 }
+    ];
+    layers.forEach(function (L) {
+      const off = camX * ppm * L.par;
+      ctx.fillStyle = L.c;
+      ctx.beginPath();
+      ctx.moveTo(-4, horizon + 4);
+      for (let x = -4; x <= viewW + 4; x += 8) {
+        const t = (x + off) / L.wl;
+        const y = horizon + 2 - L.h * (0.55 + 0.45 * Math.sin(t * Math.PI * 2 + L.ph)) * (0.8 + 0.2 * Math.sin(t * 3.1));
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(viewW + 4, horizon + 4);
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
   function drawSky() {
     const horizon = meta ? wy(0) : viewH * 0.62;
-    const g = ctx.createLinearGradient(0, 0, 0, Math.max(horizon, viewH * 0.7));
-    g.addColorStop(0, palette.skyTop);
-    g.addColorStop(0.38, "#b7d4ee");
-    g.addColorStop(0.62, palette.skyMid);
-    g.addColorStop(1, palette.skyHorizon);
-    ctx.fillStyle = g;
+    const g = ctx.createLinearGradient(0, 0, 0, Math.max(horizon, viewH * 0.62));
+    const night = nightOn();
+    g.addColorStop(0, night ? "#2e4a72" : "#83c7da");
+    g.addColorStop(1, night ? "#6a87a8" : "#eff1ce");
+    ctx.fillStyle = night ? "#6a87a8" : "#eff1ce";
     ctx.fillRect(0, 0, viewW, viewH);
-    if (spriteOk(bgImgs.sky)) {
-      const skyH = Math.max(horizon + 28, viewH * 0.82);
-      drawCoverBg(bgImgs.sky, skyH, skyH, 0.012, 1);
-    } else {
-      drawSunAndRays(horizon);
-    }
-    if (spriteOk(bgImgs.far)) {
-      const fh = Math.max(110, Math.min(viewH * 0.36, 240));
-      drawTiledBg(bgImgs.far, horizon + fh * 0.1, fh, 0.1, 1);
-    } else {
-      ctx.fillStyle = "rgba(130,110,150,0.28)";
-      ctx.beginPath();
-      ctx.moveTo(0, horizon);
-      for (let i = 0; i <= 10; i++) {
-        const xx = (i / 10) * viewW;
-        const yy = horizon - 70 - Math.abs(Math.sin(i * 1.1 + camX * 0.015)) * 80;
-        ctx.lineTo(xx, yy);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, viewW, Math.max(horizon, viewH * 0.62));
+    if (night) {
+      // 平面月亮與幾顆星，位置固定在畫面上
+      const mx = viewW * 0.8, my = Math.max(70, viewH * 0.2), mr = Math.max(16, Math.min(viewW, viewH) * 0.05);
+      ctx.fillStyle = "#f6efcc";
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e2dab4";
+      ctx.beginPath(); ctx.arc(mx - mr * 0.3, my + mr * 0.15, mr * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + mr * 0.25, my - mr * 0.3, mr * 0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#dfe7f2";
+      for (let i = 0; i < 14; i++) {
+        const sx = hash01(i * 7 + 3) * viewW, sy = hash01(i * 11 + 5) * Math.max(40, horizon * 0.55);
+        ctx.fillRect(sx, sy, 2, 2);
       }
-      ctx.lineTo(viewW, horizon); ctx.closePath(); ctx.fill();
     }
-    if (!fxIsLow()) {
-      const hg = ctx.createLinearGradient(0, horizon - 160, 0, horizon + 10);
-      hg.addColorStop(0, "rgba(246,208,154,0.08)");
-      hg.addColorStop(0.55, "rgba(246,208,154,0.28)");
-      hg.addColorStop(1, "rgba(246,208,154,0)");
-      ctx.fillStyle = hg;
-      ctx.fillRect(0, horizon - 160, viewW, 180);
-    }
-    if (spriteOk(bgImgs.mid)) {
-      const mh = Math.max(90, Math.min(viewH * 0.28, 200));
-      drawTiledBg(bgImgs.mid, horizon + 6, mh, 0.26, 1);
-    }
-    if (spriteOk(bgImgs.near) && !fxIsLow()) {
-      const nh = Math.max(70, Math.min(viewH * 0.2, 150));
-      drawTiledBg(bgImgs.near, horizon + 16, nh, 0.48, 1);
-    } else if (!fxIsLow()) {
-      drawNearHills(horizon);
-    }
+    drawFlatHills(horizon);
   }
-
 
   function inBody(body, fn) {
     if (!body) return;
@@ -2764,7 +3054,7 @@
       if (!spriteOk(src)) return;
       const lit = getLitSprite(src, "body");
       drawSpriteYUp(getDamagedBodySprite(lit), SPRITE.body.ox, SPRITE.body.oy, SPRITE.body.w, SPRITE.body.h);
-      if (!fxIsLow() && dmgOverall() < 0.55) {
+      if (false && !fxIsLow() && dmgOverall() < 0.55) { // 平面畫風：不要車身高光掃過
         const sweep = ((tRun || 0) * 0.35) % 2.6 - 1.1;
         ctx.save();
         ctx.beginPath();
@@ -2788,7 +3078,7 @@
         ctx.restore();
         ctx.save();
         ctx.globalCompositeOperation = "destination-over";
-        ctx.fillStyle = "#1a222c";
+        ctx.fillStyle = "#426965";
         ctx.fillRect(SPRITE.roof.ox, SPRITE.roof.oy - SPRITE.roof.h * SPRITE.mPerPx, SPRITE.roof.w * SPRITE.mPerPx, SPRITE.roof.h * SPRITE.mPerPx);
         ctx.restore();
       }
@@ -2814,12 +3104,6 @@
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0 + 0.01);
       ctx.fillStyle = "#c4a06a";
       ctx.fillRect(x0 + 0.015, y1 - 0.018, x1 - x0 - 0.03, 0.018);
-      ctx.strokeStyle = "rgba(40,24,12,0.5)";
-      ctx.lineWidth = 0.012;
-      for (let i = 1; i < 4; i++) {
-        const x = x0 + (x1 - x0) * (i / 4);
-        ctx.beginPath(); ctx.moveTo(x, y0 + 0.01); ctx.lineTo(x, y1); ctx.stroke();
-      }
       const wy0 = b.floorTop, wy1 = b.floorTop + b.wallH;
       ctx.fillStyle = "#8a6238";
       ctx.fillRect(x0, wy0, b.wallT * 2.1, wy1 - wy0);
@@ -2868,15 +3152,8 @@
       ctx.quadraticCurveTo(0.16, 0.14, 0.18, 0.06);
       ctx.quadraticCurveTo(0.20, -0.04, 0.11, -0.18);
       ctx.closePath();
-      const g = ctx.createLinearGradient(-0.16, 0.16, 0.18, -0.18);
-      g.addColorStop(0, "#e08a58");
-      g.addColorStop(0.45, "#c45c36");
-      g.addColorStop(1, "#7a2c14");
-      ctx.fillStyle = g;
+      ctx.fillStyle = "#c45c36"; // 平面畫風：平塗、不描邊
       ctx.fill();
-      ctx.strokeStyle = "#5a200e";
-      ctx.lineWidth = 0.025;
-      ctx.stroke();
       // 罐口
       ctx.beginPath();
       ctx.ellipse(0, 0.16, 0.11, 0.045, 0, 0, Math.PI * 2);
@@ -2892,10 +3169,6 @@
       ctx.beginPath();
       ctx.ellipse(0, 0.02, 0.185, 0.05, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(-0.06, 0.08, 0.035, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,220,190,0.3)";
-      ctx.fill();
     });
   }
 
@@ -2911,34 +3184,37 @@
     const air = Math.max(0, Math.min(1, (-0.50 - droop) / 0.35));
     const a = 0.42 * (1 - air);
     if (a < 0.03) return;
-    const mx = (wr.x + wf.x) * 0.5, my = Math.min(wr.y, wf.y) - CFG.WHEEL_R * 0.15;
+    // 平面畫風：接觸陰影放在兩個輪子接地面的中點（沿輪軸法線往下一個輪半徑），直接落在地表上
+    let nx = -(wf.y - wr.y), ny = wf.x - wr.x;
+    const nl = Math.hypot(nx, ny) || 1;
+    nx /= nl; ny /= nl;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    const mx = (wr.x + wf.x) * 0.5 + nx * CFG.WHEEL_R, my = (wr.y + wf.y) * 0.5 + ny * CFG.WHEEL_R;
     const sx = wx(mx), sy = wy(my);
     const ang = -car.chassis.getAngle();
     ctx.save();
+    // 陰影只畫在地表上（裁切到地形多邊形內），不會在輪子旁邊的背景上浮出一塊灰橢圓
+    if (meta && meta.paths && meta.paths.length) {
+      const bottom = viewH + 48;
+      ctx.beginPath();
+      for (let i = 0; i < meta.paths.length; i++) {
+        const pts = pathPts(meta.paths[i]);
+        if (!pts || pts.length < 2) continue;
+        ctx.moveTo(wx(pts[0].x), wy(pts[0].y));
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(wx(pts[k].x), wy(pts[k].y));
+        ctx.lineTo(wx(pts[pts.length - 1].x), bottom);
+        ctx.lineTo(wx(pts[0].x), bottom);
+        ctx.closePath();
+      }
+      ctx.clip();
+    }
     ctx.translate(sx, sy);
     ctx.rotate(ang);
-    const rx = 1.42 * ppm, ry = 0.24 * ppm;
-    if (!fxIsLow()) {
-      ctx.fillStyle = "rgba(20,10,4," + (a * 0.45) + ")";
-      ctx.beginPath(); ctx.ellipse(0, 0, rx * 1.35, ry * 1.7, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = "rgba(40,24,12," + a + ")";
+    const rx = 1.42 * ppm, ry = 0.2 * ppm;
+    // 平面畫風：單一平塗橢圓陰影
+    ctx.fillStyle = "rgba(60,70,40," + (0.22 * (1 - air)).toFixed(3) + ")";
     ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    if (air < 0.65) {
-      const ca = 0.34 * (1 - air);
-      [[wr, wrL], [wf, wfL]].forEach(function (pair) {
-        const p = pair[0], loc = pair[1];
-        const grounded = loc.y > -0.52;
-        if (!grounded) return;
-        ctx.save();
-        ctx.fillStyle = "rgba(30,16,8," + ca + ")";
-        ctx.beginPath();
-        ctx.ellipse(wx(p.x), wy(p.y - CFG.WHEEL_R * 0.92), 0.32 * ppm, 0.11 * ppm, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-    }
   }
 
   function pushVfx(p) {
@@ -3064,6 +3340,7 @@
         life: 0.65 + Math.random() * 0.45,
         age: 0,
         r: 0.045 + Math.random() * 0.05,
+        carChip: true,
         tint: Math.random() > 0.45 ? "#c9a06a" : "#c45c36"
       });
     }
@@ -3105,10 +3382,17 @@
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(p.rot || 0);
-        const s = p.r * ppm * 2.2;
-        ctx.fillStyle = p.tint || "#c9a06a";
-        ctx.globalAlpha = 0.85 * u;
-        ctx.fillRect(-s * 0.5, -s * 0.3, s, s * 0.6);
+        const s = p.r * ppm * 1.8;
+        // 平面畫風：車身同色系的小平片，陶罐碎片維持陶土色；同類碎片只畫前幾片
+        let idx = 0;
+        for (let j = 0; j < i; j++) if (vfx[j].kind === "debris" && vfx[j].tint === p.tint) idx++;
+        const potShard = !p.carChip;
+        if (!potShard && idx >= 5) { ctx.restore(); continue; }
+        ctx.fillStyle = potShard ? (p.tint === "#7a2c14" ? "#a34722" : "#c45c36") : (idx % 2 ? "#d9a23f" : "#f3be59");
+        ctx.globalAlpha = u < 0.25 ? u * 4 : 1;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.5, -s * 0.2); ctx.lineTo(s * 0.1, -s * 0.4); ctx.lineTo(s * 0.5, s * 0.1); ctx.lineTo(-s * 0.2, s * 0.35);
+        ctx.closePath(); ctx.fill();
         ctx.restore();
         continue;
       }
@@ -3122,10 +3406,16 @@
         continue;
       }
       if (p.kind === "smoke") {
-        const rr = p.r * ppm * (0.9 + (1 - u) * 1.8);
+        // 平面畫風：只畫最新的 4 團小煙，不透明淺灰／奶油色，沒有大塊半透明煙
+        let newer = 0;
+        for (let j = i + 1; j < vfx.length; j++) if (vfx[j].kind === "smoke") newer++;
+        if (newer >= 4 || u < 0.15) continue;
+        const rr = Math.min(p.r, 0.2) * ppm * (0.8 + (1 - u) * 0.5);
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rr * 1.25, rr * 0.9, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(" + (p.tint || "90,86,80") + "," + (0.55 * u) + ")";
+        ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+        ctx.arc(cx + rr * 0.8, cy + rr * 0.25, rr * 0.7, 0, Math.PI * 2);
+        ctx.arc(cx - rr * 0.75, cy + rr * 0.3, rr * 0.65, 0, Math.PI * 2);
+        ctx.fillStyle = newer % 2 ? "#e3e1d8" : "#f3efe2";
         ctx.fill();
         continue;
       }
@@ -3204,6 +3494,7 @@
     ctx.restore();
   }
   function drawVignette() {
+    return; // 平面畫風：不要暗角
     if (fxIsLow()) return;
     const key = Math.round(viewW) + "x" + Math.round(viewH);
     if (vignetteKey !== key || !vignetteCanvas) {
@@ -3232,6 +3523,7 @@
     ctx.fillRect(0, 0, viewW, viewH);
   }
   function drawBloom() {
+    return; // 平面畫風：不要光暈
     if (fxIsLow()) return;
     const horizon = meta ? wy(0) : viewH * 0.62;
     const sx = viewW * 0.82, sy = Math.max(36, horizon * 0.22);
@@ -3327,20 +3619,12 @@
       if (isGround) {
         ctx.save();
         ctx.clip();
-        const g = ctx.createLinearGradient(0, 0, 0, viewH);
-        g.addColorStop(0, "#d6a45c");
-        g.addColorStop(0.45, "#8a552e");
-        g.addColorStop(1, "#4a2c1a");
-        ctx.fillStyle = g;
+        ctx.fillStyle = "#a07a52";
         ctx.fillRect(0, 0, viewW, viewH);
-        applyDirtPattern(0.22);
         ctx.restore();
-        ctx.strokeStyle = "rgba(90,58,28,0.4)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
       } else {
         ctx.fill();
-        ctx.stroke();
+        // 平面畫風：不描邊
       }
     }
   }
@@ -3368,17 +3652,29 @@
   function drawFlag() {
     if (!meta) return;
     const g = meta.goal;
+    if (level.id === 1) {
+      ctx.fillStyle = "#e9b74e";
+      for (let i = 1; i <= 8; i++) ctx.fillRect(wx(g.x-i),wy(g.y)-3,ppm*.55,4);
+    }
     const x = wx(g.x + 0.3), y0 = wy(g.y), y1 = wy(g.y + 2.6);
+    ctx.fillStyle = g.dock ? "rgba(196, 132, 40, 0.22)" : "rgba(31,122,111,0.18)";
+    ctx.fillRect(wx(g.x), wy(g.y + g.h), g.w * ppm, g.h * ppm);
+    // 月台邊線
+    if (g.dock) {
+      ctx.strokeStyle = "rgba(255,210,120,0.85)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(wx(g.x), wy(g.y + 1.6), g.w * ppm, 1.6 * ppm);
+      ctx.setLineDash([]);
+    }
     ctx.strokeStyle = palette.ink; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
-    ctx.fillStyle = palette.flag;
+    ctx.fillStyle = g.dock ? "#d08a28" : palette.flag;
     ctx.beginPath();
     ctx.moveTo(x, y1);
     ctx.lineTo(x + 28, y1 + 12);
     ctx.lineTo(x, y1 + 24);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(31,122,111,0.18)";
-    ctx.fillRect(wx(g.x), wy(g.y + g.h), g.w * ppm, g.h * ppm);
   }
 
   function drawProceduralProp(kind, x, y, scale) {
@@ -3431,13 +3727,10 @@
       ctx.fillStyle = "#ffe7a0";
       ctx.beginPath(); ctx.arc(0, -48, 5, 0, Math.PI * 2); ctx.fill();
     } else if (kind === "sign") {
-      ctx.fillStyle = "#5a3a22";
+      ctx.fillStyle = "#7d5a3c";
       ctx.fillRect(-2, -34, 4, 34);
-      ctx.fillStyle = "#c9a06a";
+      ctx.fillStyle = "#decdaf";
       ctx.fillRect(-16, -48, 32, 18);
-      ctx.strokeStyle = "#5a3a22";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-16, -48, 32, 18);
       ctx.beginPath();
       ctx.moveTo(-6, -39); ctx.lineTo(6, -39); ctx.lineTo(2, -43);
       ctx.moveTo(6, -39); ctx.lineTo(2, -35);
@@ -3451,8 +3744,10 @@
     const viewL = camX - 3 - viewW / ppm;
     const viewR = camX + 3 + viewW / ppm;
     for (let pi = 0; pi < meta.paths.length; pi++) {
-      const path = meta.paths[pi];
+      const path = pathPts(meta.paths[pi]);
+      const surface = pathSurface(meta.paths[pi]);
       if (path.length < 2) continue;
+      if (surface === "ice" || surface === "wet") continue;
       let acc = 0;
       for (let i = 0; i < path.length - 1; i++) {
         const a = path[i], b = path[i + 1];
@@ -3472,7 +3767,7 @@
           const kind = kinds[((h * 80) | 0) % kinds.length];
           const sc = 0.85 + hash01(((x * 7) | 0) + 3) * 0.45;
           const img = propImgs[kind];
-          if (spriteOk(img)) {
+          if (false && spriteOk(img)) { // 平面畫風：一律用平面色塊道具
             const ih = img.naturalHeight || img.height;
             const iw = img.naturalWidth || img.width;
             const ph = (kind === "bush" || kind === "fence" ? 0.85 : 2.15) * sc * ppm;
@@ -3485,7 +3780,34 @@
       }
     }
   }
+  function drawNightOverlay() {
+    // 平面畫風夜路：不蓋整片暗幕，只畫一道平面車頭燈光錐
+    if (!level || !level.night || !car) return;
+    const p = car.chassis.getPosition();
+    const ang = car.chassis.getAngle();
+    const dir = car.chassis.getLinearVelocity().x < -0.6 ? Math.PI + ang : ang;
+    const back = dir !== ang;
+    const lx = back ? -1.45 : 1.45, ly = 0.18;
+    const c = Math.cos(ang), sn = Math.sin(ang);
+    const hx = p.x + lx * c - ly * sn, hy = p.y + lx * sn + ly * c;
+    const len = 4.2 * ppm, spread = 1.1 * ppm;
+    ctx.save();
+    ctx.translate(wx(hx), wy(hy));
+    ctx.rotate(-dir);
+    ctx.fillStyle = "rgba(255,236,160,0.30)";
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(len, -spread * 0.55);
+    ctx.lineTo(len, spread);
+    ctx.lineTo(0, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#fff3c4";
+    ctx.beginPath(); ctx.arc(0, 1, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
   function drawForeground() {
+    return; // 平面畫風：不要前景草影
     if (fxIsLow()) return;
     const shift = -(((camX * ppm * 1.12) % 260) + 260) % 260;
     ctx.beginPath();
@@ -3518,6 +3840,7 @@
     for (let b = world.getBodyList(); b; b = b.getNext()) drawBody(b);
     drawVehicle();
     drawForeground();
+    drawNightOverlay();
     drawSpeedLines();
     ctx.restore();
     drawVignette();
@@ -3558,6 +3881,7 @@
   function setSheet(name) {
     el.menu.classList.toggle("on", name === "menu");
     el.pause.classList.toggle("on", name === "pause");
+    document.getElementById("sheetBrief").classList.toggle("on", name === "brief");
     el.result.classList.toggle("on", name === "result");
   }
 
@@ -3566,25 +3890,433 @@
     return "★".repeat(n) + "☆".repeat(Math.max(0, 3 - n));
   }
 
-  function renderMenu() {
-    el.levelList.innerHTML = "";
-    LEVELS.forEach(function (L) {
-      const btn = document.createElement("button");
-      const locked = L.id > store.unlocked && !DEBUG && !AUTO_BOT;
-      if (locked) btn.classList.add("locked");
-      const stars = store.stars[L.id] || 0;
-      const best = store.bestTime[L.id];
-      btn.innerHTML = "<div class='n'>" + L.id + "　" + L.name + "</div>" +
-        "<div class='s'><span class='stars'>" + (stars ? starText(stars) : "尚未通過") + "</span>" +
-        (best != null ? "　最佳 " + best.toFixed(2) + " 秒" : "") + "</div>";
-      btn.disabled = !!locked;
-      btn.addEventListener("click", function () { if (!locked) startLevel(L.id); });
-      el.levelList.appendChild(btn);
+
+  // ---------- 無限模式、每日挑戰 ----------
+  // 破完第 18 關解鎖。一次挑戰是一連串隨機路段，每段結尾是旗門：停穩就自動接下一段，失敗這次就結束。
+  // 難度 d 由 0 升到 1（第 12 段以後維持最難）：路段變多、坡變陡、缺口變寬、旗門區變短；後面加入蹺板、顛簸路、陶罐、結冰、定時閘門、活動棧橋與夜路。
+  let mode = "level";
+  let runGen = null, runDate = null, stageIdx = 0, stageScore = 0, runAdvanceT = null;
+  let todayOverride = null;
+  function todayStr() { return todayOverride || new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10); }
+  function dayShift(date, n) {
+    const a = date.split("-").map(Number);
+    return new Date(Date.UTC(a[0], a[1] - 1, a[2] + n)).toISOString().slice(0, 10);
+  }
+  function streakAfterPlay(dl, date) {
+    const o = Object.assign({}, dl);
+    if (o.last === date) return o;
+    o.streak = (o.last === dayShift(date, -1)) ? (o.streak || 0) + 1 : 1;
+    o.last = date; o.maxStreak = Math.max(o.maxStreak || 0, o.streak);
+    return o;
+  }
+  function streakShown(dl, today) { return (dl.last === today || dl.last === dayShift(today, -1)) ? (dl.streak || 0) : 0; }
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hashStr(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function campaignDone() { return (store.stars[LEVELS.length] || 0) > 0; }
+  function stageDiff(n) { return Math.min(1, n / 12); }
+  function genStage(seed, n) {
+    const R = rng((seed ^ Math.imul(n + 1, 0x9E3779B1)) >>> 0);
+    const d = stageDiff(n);
+    const pool = ["slope", "bump", "rough"];
+    if (n >= 1) pool.push("leap");
+    if (n >= 2) pool.push("hill");
+    if (n >= 3) pool.push("seesaw");
+    if (n >= 4) pool.push("bowl", "crest");
+    if (n >= 5) pool.push("ice");
+    if (n >= 6) pool.push("bridge");
+    if (n >= 7) pool.push("gate");
+    if (n >= 8) pool.push("crossing");
+    const count = Math.min(5, 1 + Math.floor(n / 3));
+    const feats = [];
+    for (let i = 0; i < count; i++) {
+      let f = pool[Math.floor(R() * pool.length)];
+      if (i === 0 && n >= 1 && n <= 3) f = pool[Math.floor(R() * pool.length)];
+      feats.push(f);
+    }
+    const cargo = n >= 5 && R() < 0.25 + 0.3 * d;
+    const night = n >= 9 && R() < 0.5;
+    const zone = 6.4 - 1.8 * d;
+    const names = { slope: "上下坡", bump: "小丘", rough: "顛簸路", leap: "缺口跳台", hill: "陡坡", seesaw: "蹺板", bowl: "凹槽", crest: "圓丘", ice: "結冰下坡", bridge: "木橋", gate: "定時閘門", crossing: "活動棧橋" };
+    return {
+      id: 1000 + n, stage: n, d: d, seed: seed, feats: feats,
+      name: "第 " + (n + 1) + " 段",
+      label: feats.map(function (f) { return names[f]; }).join("・") + (cargo ? "・載陶罐" : "") + (night ? "・夜路" : ""),
+      hint: "把車停進旗門區，停穩就接下一段。" + (cargo ? "陶罐摔破或掉出去就失敗。" : ""),
+      par3: 999, par2: 999, cargo: cargo, night: night, zone: zone,
+      bot: [{ x: 0, v: 4.2 }, { x: 12, v: 6.2 }, { x: 400, v: 6.2 }],
+      build: function (b) {
+        b.pad(8).flat(6);
+        feats.forEach(function (f) {
+          if (f === "slope") { const h = 1.2 + 1.6 * d; b.slope(7, h).flat(2).slope(7, -h); }
+          else if (f === "bump") b.bump(4, 0.45 + 0.45 * d);
+          else if (f === "rough") b.rough(10, 0.18 + 0.18 * d, 6);
+          else if (f === "leap") b.flat(3).leap(1.6 + 0.6 * d, 0.5, 8 - 1.5 * d);
+          else if (f === "hill") { const h = 2.4 + 2.0 * d; b.slope(10, h).flat(2.5).slope(8, -h * 0.8); }
+          else if (f === "seesaw") b.seesaw(6.5, 0.2, { tippy: true, limit: 16 });
+          else if (f === "bowl") b.bowl(13, 1.1 + 0.6 * d);
+          else if (f === "crest") b.crest(8, 1.0 + 0.5 * d, 0);
+          else if (f === "ice") { b.surface("ice").slope(9, -(1.4 + 1.2 * d)).flat(3).surface("ground").slope(4, 1.2); }
+          else if (f === "bridge") b.bridge(12, 1.05);
+          else if (f === "gate") b.flat(4).gate({ period: 4.4, openFor: 2.3 - 0.4 * d, phase: R() * 4 });
+          else if (f === "crossing") b.flat(4).crossing({ period: 4.8, openFor: 2.9 - 0.4 * d, phase: R() * 4, gap: 2.8 + 0.5 * d });
+          b.flat(4 + R() * 2);
+        });
+        b.flat(6).goalStop(zone, 3.0);
+      }
+    };
+  }
+  function runTitle() {
+    return (mode === "daily" ? "每日挑戰　" + runDate.slice(5).replace("-", "/") : "無限模式") + "　第 " + (stageIdx + 1) + " 段";
+  }
+  function clearAdvance() { if (runAdvanceT) { clearTimeout(runAdvanceT); runAdvanceT = null; } }
+  function beginStage(opts, title, sub) {
+    st = "countdown";
+    countN = CFG.COUNTDOWN_S;
+    countT = 0;
+    setSheet("");
+    el.hud.hidden = false;
+    el.hudTitle.textContent = title;
+    if (sub) el.hudTitle.append(mk("span", sub, "st"));
+    el.hudSub.textContent = "準備";
+    el.controls.classList.add("on");
+    el.hint.textContent = goalText(level) + "放開油門就會滑行，按煞車減速。";
+    el.hint.classList.add("on");
+    el.count.classList.add("on");
+    el.count.textContent = String(countN);
+    gasHeld = false; brakeHeld = false;
+    gasStrength = 0; brakeStrength = 0;
+    gasSlideLock = false; brakeSlideLock = false;
+    syncPedals();
+    botMode = !!opts.bot;
+    if (opts.bot) botStyle = opts.driver || "skilled";
+    if (AUTO_BOT) botMode = true;
+    audio.wasAir = false;
+    audio.lastSkidAt = 0;
+    audio.lastLandAt = 0;
+    audio.lastJarAt = -1;
+    syncPauseBtn();
+  }
+  function startRun(kind, opts) {
+    opts = opts || {};
+    clearAdvance();
+    mode = kind;
+    let seed;
+    if (kind === "daily") {
+      runDate = opts.date || todayStr();
+      seed = hashStr("wendang-daily-" + runDate);
+    } else {
+      runDate = null;
+      seed = opts.seed != null ? opts.seed >>> 0 : (Math.random() * 4294967295) >>> 0;
+    }
+    runGen = { seed: seed };
+    stageIdx = 0; stageScore = 0;
+    level = genStage(seed, 0);
+    setupLevel(level, opts);
+    beginStage(opts, runTitle(), level.label);
+    el.hint.textContent = (kind === "daily" ? "今天每個人的路段都一樣。" : "") + level.hint;
+  }
+  function startEndless(opts) { startRun("endless", opts); }
+  function startDaily(opts) { startRun("daily", opts); }
+  function nextStage() {
+    runAdvanceT = null;
+    if (mode === "level" || st !== "stageclear") return;
+    stageIdx += 1;
+    level = genStage(runGen.seed, stageIdx);
+    const keepBot = botMode, keepStyle = botStyle;
+    setupLevel(level, {});
+    beginStage({ bot: keepBot, driver: keepStyle }, runTitle(), level.label);
+    el.hint.textContent = level.hint;
+    if (keepBot) { st = "play"; el.count.classList.remove("on"); }
+  }
+  function runBest() {
+    if (mode === "endless") return store.endless.best || 0;
+    return store.daily.date === runDate ? (store.daily.best || 0) : 0;
+  }
+  // 每停穩一段就更新最佳，中途離開也不會少記
+  function recordRunBest() {
+    if (mode === "endless") {
+      if (stageScore > (store.endless.best || 0)) { store.endless.best = stageScore; saveStore(); }
+    } else if (mode === "daily") {
+      const dd = store.daily;
+      if (dd.date !== runDate) { dd.date = runDate; dd.best = 0; }
+      if (stageScore > (dd.best || 0)) { dd.best = stageScore; saveStore(); }
+    }
+  }
+  function finishStage(ok, reason) {
+    if (ok) {
+      stageScore += 1;
+      recordRunBest();
+      st = "stageclear";
+      spawnConfetti();
+      playSfx("fanfare");
+      el.hudSub.textContent = "停穩了　已過 " + stageScore + " 段";
+      el.controls.classList.remove("on");
+      if (botMode) return; // 測試時由呼叫端推進
+      runAdvanceT = setTimeout(nextStage, 1000);
+      return;
+    }
+    const score = stageScore;
+    const o = { mode: mode, ok: false, score: score, reason: reason || "失敗", newBest: false };
+    if (mode === "endless") {
+      store.endless.runs = (store.endless.runs || 0) + 1;
+      if (score > (store.endless.best || 0)) { store.endless.best = score; o.newBest = true; }
+    } else {
+      const dd = store.daily;
+      if (dd.date !== runDate) { dd.date = runDate; dd.best = 0; }
+      dd.runs = (dd.runs || 0) + 1;
+      if (score > (dd.best || 0)) { dd.best = score; o.newBest = true; }
+      store.daily = Object.assign({}, dd, streakAfterPlay(dd, runDate));
+    }
+    saveStore();
+    o.best = runBest();
+    if (mode === "daily") { o.dailyBest = store.daily.best; o.streak = streakShown(store.daily, runDate); o.date = runDate; }
+    result = o;
+    st = "result";
+    showRunResult();
+  }
+  function showRunResult() {
+    setSheet("result");
+    el.controls.classList.remove("on");
+    el.count.classList.remove("on");
+    el.hint.classList.remove("on");
+    const r = result;
+    el.resultTitle.textContent = "這次過了 " + r.score + " 段";
+    document.getElementById("resultStars").textContent = "";
+    const body = el.resultBody;
+    body.replaceChildren();
+    body.append(mk("small", mode === "daily" ? "每日挑戰　" + r.date.slice(5).replace("-", "/") : "無限模式"));
+    body.append(mk("p", r.reason + "。"));
+    if (mode === "daily") body.append(mk("p", "今天（" + r.date.slice(5).replace("-", "/") + "）最佳 " + r.dailyBest + " 段，連續玩了 " + r.streak + " 天。" + (r.newBest ? "新紀錄！" : "")));
+    else body.append(mk("p", "最佳 " + r.best + " 段。" + (r.newBest ? "新紀錄！" : "")));
+    body.append(mk("p", "按「馬上再出發」立刻重來，不用等。", "coach"));
+    el.btnNext.style.display = "none";
+    document.getElementById("btnAlt").hidden = true;
+    const retry = document.getElementById("btnRetry");
+    retry.textContent = "馬上再出發";
+    retry.classList.remove("ghost");
+    document.getElementById("btnMenu").classList.add("ghost"); // 只留一個主要按鈕：馬上再出發
+    el.hudSub.textContent = "已過 " + r.score + " 段";
+    syncPauseBtn();
+  }
+  function restartCurrent() {
+    if (mode === "endless" || mode === "daily") startRun(mode, mode === "daily" ? { date: runDate } : { seed: undefined });
+    else startLevel(level.id);
+  }
+  function renderModes() {
+    const open = campaignDone(), today = todayStr();
+    const dl = store.daily, shown = streakShown(dl, today), played = dl.date === today;
+    const lock = "破完 " + LEVELS.length + " 關解鎖";
+    const box = mk("article", null, "modes" + (open ? " on" : ""));
+    box.id = "modes";
+    box.append(mk("h2", open ? "闖關完成，接下來玩這個" : "闖關之後", "small-h"));
+    const grid = mk("div", null, "modeGrid");
+    [
+      { id: "endless", title: "無限模式", sub: open ? (store.endless.best ? "最佳 " + store.endless.best + " 段" : "還沒玩過，一段比一段難") : lock, go: function () { startEndless(); } },
+      { id: "daily", title: "每日挑戰　" + today.slice(5).replace("-", "/"), sub: open ? (played ? "今日最佳 " + dl.best + " 段" : "今天還沒玩") + "　連續 " + shown + " 天" : lock, go: function () { startDaily(); } }
+    ].forEach(function (c, i) {
+      const bt = mkBtn("", function () { if (open) c.go(); }, open && (i === 0 ? !store.endless.runs : (store.endless.runs > 0 && !played)) ? "go" : "");
+      bt.id = "mode-" + c.id;
+      bt.disabled = !open;
+      bt.append(mk("span", c.title, "n"), mk("span", c.sub, "s"));
+      grid.append(bt);
     });
+    box.append(grid);
+    return box;
+  }
+  function beatRun(kind, opts) {
+    opts = opts || {};
+    const saved = { st: st, botMode: botMode, botStyle: botStyle, mode: mode };
+    startRun(kind, { bot: true, driver: opts.driver || "skilled", seed: opts.seed, date: opts.date });
+    botMode = true;
+    botStyle = opts.driver || "skilled";
+    st = "play";
+    const cap = opts.cap || 40;
+    const maxSteps = Math.ceil((opts.limit || 1500) / CFG.TICK);
+    for (let i = 0; i < maxSteps; i++) {
+      if (st === "stageclear") {
+        if (stageScore >= cap) break;
+        nextStage();
+        continue;
+      }
+      if (st === "result") break;
+      stepSim(CFG.TICK);
+    }
+    const out = { kind: kind, driver: botStyle, score: stageScore, ended: st === "result", reason: st === "result" && result ? result.reason : null, t: tRun, stage: stageIdx, label: level && level.label };
+    botMode = saved.botMode;
+    mode = "level";
+    showMenu();
+    return out;
+  }
+  function dailyHash(date) {
+    const seed = hashStr("wendang-daily-" + (date || todayStr()));
+    const parts = [];
+    for (let n = 0; n < 10; n++) { const g = genStage(seed, n); parts.push(g.feats.join(",") + (g.cargo ? "c" : "") + (g.night ? "n" : "") + g.zone.toFixed(2)); }
+    return { date: date, seed: seed, hash: hashStr(parts.join("|")).toString(16), stages: parts };
+  }
+  function stageInfo() {
+    return { mode: mode, stageIdx: stageIdx, score: stageScore, st: st, label: level && level.label, d: level && level.d, feats: level && level.feats, zone: level && level.zone, cargo: !!(level && level.cargo) };
+  }
+
+  // ---------- 首頁、選關、評分項目 ----------
+  const TUTORIAL_IDS = [1, 2, 3];
+  const FREE_IDS = LEVELS.filter(function (L) { return L.id > 3; }).map(function (L) { return L.id; });
+  function mk(tag, text, cls) {
+    const n = document.createElement(tag);
+    if (text !== undefined && text !== null) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  }
+  function mkBtn(label, action, cls) {
+    const b = mk("button", label, cls);
+    b.type = "button";
+    b.addEventListener("click", action);
+    return b;
+  }
+  function isDockLevel(L) { return /dockBay/.test(String(L.build)); }
+  function isUnlocked(id) { return id <= store.unlocked || DEBUG || AUTO_BOT; }
+  function isDone(id) { return (store.stars[id] || 0) > 0; }
+  function groupOf(id) { return id <= 3 ? { name: "操作教學", ids: TUTORIAL_IDS } : { name: "自由挑戰", ids: FREE_IDS }; }
+  function stationLabel(id) {
+    const g = groupOf(id);
+    return g.name + "　第 " + (g.ids.indexOf(id) + 1) + " / " + g.ids.length + " 關";
+  }
+  function nextStation(ids) {
+    for (let i = 0; i < ids.length; i++) if (!isDone(ids[i]) && isUnlocked(ids[i])) return ids[i];
+    return null;
+  }
+  function hubCard(title) {
+    const box = mk("article");
+    box.append(mk("h2", title));
+    el.levelList.append(box);
+    return box;
+  }
+  function hubReset() {
+    el.levelList.replaceChildren();
+    el.menu.scrollTop = 0;
+  }
+
+  function renderMenu() { hubHome(); }
+
+  function goalText(L) {
+    return isDockLevel(L) ? "目標：把陶罐停進卸貨月台，停穩。" : "目標：把車停進旗門區，停穩。";
+  }
+  function hubHome() {
+    hubReset();
+    const all = TUTORIAL_IDS.concat(FREE_IDS);
+    const next = nextStation(all);
+    const done = all.filter(isDone).length;
+    const started = done > 0;
+    const hero = hubCard(started ? "歡迎回來" : "怎麼玩");
+    if (started) {
+      hero.append(mk("p", "已完成 " + done + " / " + all.length + " 關。" + (next ? "下一關：" + levelById(next).name + "。" : "全部關卡都完成了。")));
+    }
+    const steps = mk("ol", null, "steps");
+    ["按住右邊「油門」往前開。", "快到旗門前放開油門，再按左邊「煞車」。", "把車停進旗門區，停穩就過關。"].forEach(function (t) { steps.append(mk("li", t)); });
+    hero.append(steps);
+    const launch = mk("div", null, "row");
+    if (next) {
+      launch.append(mkBtn(started ? "接續第 " + all.indexOf(next) + 1 + " 關" : "開始第一關", function () { startLevel(next); }, "cta"));
+      if (started) launch.lastChild.textContent = "接續第 " + (all.indexOf(next) + 1) + " 關：" + levelById(next).name;
+    } else if (campaignDone()) {
+      launch.append(mkBtn(store.endless.runs ? "無限模式" : "挑戰無限模式", function () { startEndless(); }, "cta"));
+    } else {
+      launch.append(mkBtn("再玩一次第 " + all.length + " 關：" + levelById(all[all.length - 1]).name, function () { startLevel(all[all.length - 1]); }, "cta"));
+    }
+    hero.append(launch);
+    const more = mk("p", null, "quiet");
+    more.append(mkBtn("選擇關卡", levelPicker, "link"));
+    hero.append(more);
+
+    if (campaignDone()) el.levelList.append(renderModes());
+
+    const d = hubCard("進度與評分");
+    d.className = "quiet-card";
+    d.firstChild.className = "small-h";
+    [["操作教學", TUTORIAL_IDS], ["自由挑戰", FREE_IDS]].forEach(function (g) {
+      const ids = g[1];
+      const row = mk("p");
+      const n = ids.filter(isDone).length;
+      const stars = ids.reduce(function (t, id) { return t + (store.stars[id] || 0); }, 0);
+      row.append(mk("strong", g[0]), mk("span", "　已完成 " + n + " / " + ids.length + (n ? "　星等 " + stars + " / " + ids.length * 3 : "") + (isUnlocked(ids[0]) ? "" : "（完成操作教學後開放）") + "　"));
+      row.append(mkBtn("評分項目", function () { rubricView(g[0], ids); }, "link"));
+      d.append(row);
+    });
+    if (!campaignDone()) el.levelList.append(renderModes());
+    d.append(mk("small", "點踏板是輕踩，按住約 0.6 秒逐漸踩滿，按住時上下滑可調力道。電腦可用 W 加油、S 或空白鍵煞車；完全停穩後再按煞車可倒車。星等只記錄遊戲中的操作，不代表實際考驗結果。"));
+  }
+
+  function levelPicker() {
+    hubReset();
+    const box = hubCard("選擇關卡");
+    box.append(mk("p", "共 " + LEVELS.length + " 關，照順序一關一關解鎖。"));
+    const search = mk("input");
+    search.type = "search";
+    search.placeholder = "搜尋關卡名稱或關號";
+    search.setAttribute("aria-label", search.placeholder);
+    const list = mk("div");
+    function filter() {
+      const q = search.value.trim();
+      const num = Number(q);
+      list.replaceChildren();
+      [["操作教學", TUTORIAL_IDS], ["自由挑戰", FREE_IDS]].forEach(function (g) {
+        const group = mk("div", null, "choices");
+        g[1].forEach(function (id, i) {
+          const L = levelById(id);
+          if (q && L.name.indexOf(q) < 0 && num !== id) return;
+          const open = isUnlocked(id);
+          const best = store.bestTime[id];
+          const b = mkBtn("", function () { if (open) startLevel(id); });
+          b.append(mk("span", (isDone(id) ? "✓　" : "") + "第 " + id + " 關　" + L.name));
+          b.append(mk("span", !open ? "尚未開放" : isDone(id) ? (starText(store.stars[id]) + (best != null ? "　" + best.toFixed(1) + " 秒" : "")) : "尚未完成", "s"));
+          b.disabled = !open;
+          group.append(b);
+        });
+        if (group.childElementCount) list.append(mk("h3", g[0]), group);
+      });
+      if (!list.childElementCount) list.append(mk("p", "找不到對應關卡，可換個名稱或關號。"));
+    }
+    search.addEventListener("input", filter);
+    filter();
+    box.append(search, list, mkBtn("回首頁", hubHome));
+  }
+
+  function rubricView(name, ids) {
+    hubReset();
+    const box = hubCard(name + "評分項目");
+    box.append(mk("p", "每關都要把車停進旗門區並停穩才算完成。星等依完成時間與車況計算。"));
+    ids.forEach(function (id) {
+      const L = levelById(id);
+      const d = mk("details");
+      d.append(mk("summary", "第 " + (ids.indexOf(id) + 1) + " 關　" + L.name));
+      const ul = mk("ul");
+      ul.append(mk("li", isDockLevel(L) ? "完成：把陶罐完整停進卸貨月台並停穩。" : "完成：停進旗門區並停穩。"));
+      ul.append(mk("li", "★★★：" + L.par3 + " 秒內完成，且車身零件都在。"));
+      ul.append(mk("li", "★★：" + L.par2 + " 秒內完成。"));
+      ul.append(mk("li", "★：完成即得。"));
+      if (L.cargo) ul.append(mk("li", "陶罐摔破或掉出車斗，這次就不算完成。"));
+      ul.append(mk("li", "掉出跑道、車子報廢或超過 180 秒，這次不算完成。"));
+      d.append(ul);
+      box.append(d);
+    });
+    box.append(mk("p"), mkBtn("回首頁", hubHome));
   }
 
   function showMenu() {
     st = "menu";
+    mode = "level"; clearAdvance();
     botMode = false;
     setSheet("menu");
     el.hud.hidden = true;
@@ -3596,18 +4328,39 @@
     syncPauseBtn();
   }
 
+  const INTRO_KEY = "wendangLushi.intro";
+  function introSeen() { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch (e) { return true; } }
+  function markIntro() { try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) {} }
+  function showBrief(id, opts) {
+    st = "menu";
+    setSheet("brief");
+    el.hud.hidden = true;
+    el.controls.classList.remove("on");
+    el.hint.classList.remove("on");
+    el.count.classList.remove("on");
+    syncPauseBtn();
+    document.getElementById("briefGoal").textContent = goalText(levelById(id));
+    document.getElementById("briefStart").onclick = function () {
+      markIntro();
+      startLevel(id, Object.assign({}, opts, { briefed: true }));
+    };
+    document.getElementById("briefBack").onclick = function () { showMenu(); };
+  }
   function startLevel(id, opts) {
     opts = opts || {};
+    mode = "level"; clearAdvance();
+    if (id === 1 && !opts.briefed && !opts.bot && !AUTO_BOT && !DEBUG && !introSeen()) { showBrief(id, opts); return; }
     setupLevel(id, opts);
     st = "countdown";
     countN = CFG.COUNTDOWN_S;
     countT = 0;
     setSheet("");
     el.hud.hidden = false;
-    el.hudTitle.textContent = level.id + "　" + level.name;
+    el.hudTitle.textContent = level.name;
+    el.hudTitle.append(mk("span", stationLabel(level.id), "st"));
     el.hudSub.textContent = "準備";
     el.controls.classList.add("on");
-    el.hint.textContent = level.hint;
+    el.hint.textContent = goalText(level) + "放開油門就會滑行，按煞車減速。";
     el.hint.classList.add("on");
     el.count.classList.add("on");
     el.count.textContent = String(countN);
@@ -3620,6 +4373,7 @@
     audio.wasAir = false;
     audio.lastSkidAt = 0;
     audio.lastLandAt = 0;
+    audio.lastJarAt = -1;
     syncPauseBtn();
   }
 
@@ -3627,6 +4381,7 @@
     st = "play";
     el.count.classList.remove("on");
     el.hudSub.textContent = "0.00 秒";
+    el.hint.textContent = level.hint;
     inputAt = 0; motorAt = 0;
   }
 
@@ -3634,6 +4389,7 @@
     if (st !== "play" && st !== "countdown") return;
     st = "pause";
     setSheet("pause");
+    document.getElementById("pauseLevel").textContent = mode === "level" ? level.name + "・" + stationLabel(level.id) : runTitle();
     document.getElementById("pauseHint").textContent = level.hint;
     el.controls.classList.remove("on");
     syncPauseBtn();
@@ -3649,25 +4405,43 @@
     setSheet("result");
     el.controls.classList.remove("on");
     el.count.classList.remove("on");
+    el.hint.classList.remove("on");
     const r = result;
-    el.resultTitle.textContent = r.ok ? "穩當到達" : "這次沒過";
-    const lines = [];
-    if (r.ok) {
-      lines.push("時間 " + r.time.toFixed(2) + " 秒　" + starText(r.stars));
-      if (level.cargo) lines.push(r.cargoOk ? "陶罐平安。" : "陶罐沒保住。");
-      if (r.partsOk) {
-        const ov = r.dmg ? r.dmg.overall : 0;
-        lines.push(ov >= 0.25 ? "車身有擦痕，零件都還在。" : "車身零件都還在。");
-      } else {
-        lines.push("掉了 " + r.broken + " 件。");
-      }
-    } else {
-      lines.push(r.reason + "。");
-      lines.push("用過 " + r.time.toFixed(2) + " 秒。");
-    }
-    el.resultBody.innerHTML = lines.join("<br>");
+    el.resultTitle.textContent = (r.ok ? "完成・" : "這次沒過・") + level.name;
+    const body = el.resultBody;
+    body.replaceChildren();
+    body.append(mk("small", stationLabel(level.id)));
+    if (r.ok) body.append(mk("p", level.hint));
+    else body.append(mk("p", r.reason + "。用時 " + r.time.toFixed(2) + " 秒。"), mk("p", level.hint, "coach"));
+    const checks = mk("ul", null, "checks");
+    function check(state, text) { checks.append(mk("li", text, state)); }
+    check(r.ok ? "ok" : "no", (meta.goal && meta.goal.dock) ? "把陶罐停進卸貨月台並停穩" : "停進旗門區並停穩");
+    if (level.cargo) check(r.cargoOk ? "ok" : "no", r.cargoOk ? "陶罐完整" : "陶罐沒保住");
+    if (r.partsOk) {
+      const ov = r.dmg ? r.dmg.overall : 0;
+      check("ok", ov >= 0.25 ? "車身有擦痕，零件都還在" : "車身零件都在");
+    } else check("no", "掉了 " + r.broken + " 件零件");
+    document.getElementById("resultStars").textContent = r.ok ? starText(r.stars) : "";
+    if (r.ok) check("info", "用時 " + r.time.toFixed(2) + " 秒　" + starText(r.stars) + "（★★★ 需 " + level.par3 + " 秒內且零件都在）");
+    body.append(checks);
     const hasNext = r.ok && level.id < LEVELS.length;
+    el.btnNext.textContent = "下一關：" + (hasNext ? levelById(level.id + 1).name : "");
     el.btnNext.style.display = hasNext ? "" : "none";
+    const lastWin = r.ok && level.id === LEVELS.length;
+    const alt = document.getElementById("btnAlt");
+    alt.hidden = true;
+    const retry = document.getElementById("btnRetry");
+    retry.textContent = r.ok ? "再練一次" : "馬上再試";
+    retry.classList.toggle("ghost", !!r.ok);
+    el.btnNext.classList.toggle("ghost", !r.ok);
+    const lastOk = r.ok && !hasNext;
+    document.getElementById("btnMenu").classList.add("ghost");
+    if (lastWin) {
+      body.append(mk("p", LEVELS.length + " 關全部完成，無限模式和每日挑戰解鎖了！"));
+      el.btnNext.textContent = "挑戰無限模式";
+      el.btnNext.style.display = "";
+      el.btnNext.classList.remove("ghost");
+    } else if (lastOk) body.append(mk("p", LEVELS.length + " 關全部完成。"));
     el.hudSub.textContent = r.ok ? ("完成　" + r.time.toFixed(2) + " 秒") : r.reason;
     syncPauseBtn();
   }
@@ -3774,6 +4548,16 @@
           n++;
         }
         if (n >= 5) acc = 0;
+        if (st === "play" && level.id <= 3 && car && meta.goal) {
+          const x = car.chassis.getPosition().x;
+          const distance = meta.goal.x - x;
+          let tip;
+          if (distance < 9) tip = "旗門到了　放開油門，輕踩煞車停穩";
+          else if (level.id === 1) tip = x < 10 ? "點一下右踏板起步，再按住逐漸加速" : "試著鬆開油門，觀察車子滑行";
+          else if (level.id === 2) tip = x < 18 ? "上坡時慢慢加深油門" : "下坡前收油，讓輪胎貼著地面";
+          else tip = x < 17 ? "接近缺口　提早給油" : "飛過缺口後收油，等兩輪落地";
+          if (el.hint.textContent !== tip) el.hint.textContent = tip;
+        }
         if (st === "play") el.hudSub.textContent = tRun.toFixed(2) + " 秒"
           + (level.cargo ? (cargoLost ? "　陶罐已掉" : "　陶罐還在") : "")
           + (brokenCount ? "　零件 " + brokenCount : "");
@@ -3929,13 +4713,13 @@
   window.addEventListener("keydown", function (ev) {
     if (ev.target && ev.target.closest && ev.target.closest("button, input, #adFake")) return;
     if (ev.repeat) return;
-    if (ev.code === "ArrowRight" || ev.code === "KeyD" || ev.code === "ArrowUp" || ev.code === "KeyW") { ev.preventDefault(); setGas(true); }
-    if (ev.code === "ArrowLeft" || ev.code === "KeyA" || ev.code === "ArrowDown" || ev.code === "KeyS" || ev.code === "Space") { ev.preventDefault(); setBrake(true); }
+    if (ev.code === "ArrowRight" || ev.code === "ArrowUp" || ev.code === "KeyW") { ev.preventDefault(); setGas(true); }
+    if (ev.code === "ArrowLeft" || ev.code === "ArrowDown" || ev.code === "KeyS" || ev.code === "Space") { ev.preventDefault(); setBrake(true); }
     if (ev.code === "Escape") { ev.preventDefault(); if (st === "play") showPause(); }
   });
   window.addEventListener("keyup", function (ev) {
-    if (ev.code === "ArrowRight" || ev.code === "KeyD" || ev.code === "ArrowUp" || ev.code === "KeyW") setGas(false);
-    if (ev.code === "ArrowLeft" || ev.code === "KeyA" || ev.code === "ArrowDown" || ev.code === "KeyS" || ev.code === "Space") setBrake(false);
+    if (ev.code === "ArrowRight" || ev.code === "ArrowUp" || ev.code === "KeyW") setGas(false);
+    if (ev.code === "ArrowLeft" || ev.code === "ArrowDown" || ev.code === "KeyS" || ev.code === "Space") setBrake(false);
   });
   window.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
   window.addEventListener("blur", function () { setGas(false); setBrake(false); });
@@ -3958,11 +4742,14 @@
   });
   document.getElementById("btnPause").addEventListener("click", showPause);
   document.getElementById("btnResume").addEventListener("click", resumePlay);
-  document.getElementById("btnRetryPause").addEventListener("click", function () { startLevel(level.id); });
+  document.getElementById("btnRetryPause").addEventListener("click", function () { clearAdvance(); restartCurrent(); });
   document.getElementById("btnMenuPause").addEventListener("click", showMenu);
-  document.getElementById("btnRetry").addEventListener("click", function () { startLevel(level.id); });
+  document.getElementById("btnRetry").addEventListener("click", function () { clearAdvance(); restartCurrent(); });
   document.getElementById("btnMenu").addEventListener("click", showMenu);
-  document.getElementById("btnNext").addEventListener("click", goNextOrMenu);
+  document.getElementById("btnNext").addEventListener("click", function () {
+    if (mode === "level" && result && result.ok && level && level.id === LEVELS.length) { startEndless(); return; }
+    goNextOrMenu();
+  });
   document.getElementById("adContinueBtn").addEventListener("click", function (ev) {
     ev.preventDefault(); ev.stopPropagation(); clickContinueAd();
   });
@@ -3977,7 +4764,7 @@
     botMode = true;
     botStyle = opts.driver || "skilled";
     st = "play";
-    const limit = opts.limit || 90;
+    const limit = opts.limit || 120;
     const maxSteps = Math.ceil(limit / CFG.TICK);
     let ok = false, reason = "逾時", time = 0;
     for (let i = 0; i < maxSteps; i++) {
@@ -4100,6 +4887,38 @@
     offerRewardRetry: offerRewardRetry,
     goNextOrMenu: goNextOrMenu,
     store: function () { return JSON.parse(JSON.stringify(store)); },
+    startEndless: startEndless,
+    startDaily: startDaily,
+    nextStage: nextStage,
+    beatRun: beatRun,
+    genStage: function (seed, n) { const g = genStage(seed, n); return { stage: n, d: g.d, feats: g.feats, label: g.label, cargo: g.cargo, night: g.night, zone: g.zone }; },
+    dailyHash: dailyHash,
+    setToday: function (d) { todayOverride = d || null; if (st === "menu") renderMenu(); },
+    today: todayStr,
+    streakAfterPlay: streakAfterPlay,
+    streakShown: streakShown,
+    dayShift: dayShift,
+    campaignDone: campaignDone,
+    stageInfo: stageInfo,
+    _runStage: function (kind, opts, upto) {
+      opts = opts || {};
+      startRun(kind, { bot: true, driver: opts.driver || "skilled", seed: opts.seed, date: opts.date });
+      botMode = true; botStyle = opts.driver || "skilled"; st = "play";
+      const out = [];
+      for (let n = 0; n <= upto; n++) {
+        const samples = [];
+        for (let i = 0; i < Math.ceil(185 / CFG.TICK); i++) {
+          if (st === "stageclear" || st === "result") break;
+          stepSim(CFG.TICK);
+          if (i % 30 === 0) { const q = car.chassis.getPosition(), v = car.chassis.getLinearVelocity(); samples.push([+tRun.toFixed(1), +q.x.toFixed(2), +q.y.toFixed(2), +v.x.toFixed(2), +(car.chassis.getAngle() * 57.3).toFixed(0), +gasStrength.toFixed(2), +brakeStrength.toFixed(2)]); }
+        }
+        out.push({ n: n, label: level.label, st: st, reason: result && st === "result" ? result.reason : null, goal: meta.goal, endX: meta.endX, samples: samples });
+        if (st !== "stageclear") break;
+        nextStage();
+      }
+      showMenu();
+      return out;
+    },
     resetStore: function () {
       store = { stars: {}, bestTime: {}, unlocked: 1, muted: !!(store && store.muted) };
       saveStore();
