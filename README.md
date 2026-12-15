@@ -2,8 +2,9 @@
 
 汽車主題的瀏覽器小遊戲大廳。目前預覽網址是 <https://wantcar-games.vercel.app>（同一專案也有 <https://wantcar-games-hanfours-projects.vercel.app>）。**尚未**把 `wantcar.autos` 指到這個專案，也還沒申請 AdSense。
 
-- 玩車： [穩當路試](games/wendang-lushi/)（遊戲在 [`/play/wendang-lushi/`](play/wendang-lushi/)）
-- 休閒： [白雞跳跳 v0.2](games/baiji-tiaotiao/)（遊戲在 [`/play/baiji-tiaotiao/`](play/baiji-tiaotiao/)）
+- 玩車： [穩當路試](games/wendang-lushi/)（遊戲在 [`/play/wendang-lushi/`](play/wendang-lushi/)）、[倒車入格](games/daoche-ruge/)、[換道閃車](games/huandao-shanche/)、[考照練習](games/kaozhao-lianxi/)
+- 休閒： [白雞跳跳 v0.2](games/baiji-tiaotiao/)（遊戲在 [`/play/baiji-tiaotiao/`](play/baiji-tiaotiao/)）、[端穩一杯](games/duan-wen-yibei/)、[疊樓高手](games/die-lou-gaoshou/)
+- 倒車入格、換道閃車、考照練習、端穩一杯、疊樓高手的「開始玩」連到各自的 GitHub Pages 公開示範站。
 - 最新消息： [news/](news/)
 
 遊戲建置是從公開示範庫複製進來的，說明見 [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md)。首頁輪播、遊戲卡片與詳情頁截圖都是實際遊戲畫面，不是繪製或 AI 生成的宣傳主視覺；紀錄見 [`docs/fal-images.md`](docs/fal-images.md)。

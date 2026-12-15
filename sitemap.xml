@@ -25,6 +25,26 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
+    <loc>https://wantcar-games.vercel.app/games/daoche-ruge/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://wantcar-games.vercel.app/games/huandao-shanche/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://wantcar-games.vercel.app/games/kaozhao-lianxi/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://wantcar-games.vercel.app/games/duan-wen-yibei/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://wantcar-games.vercel.app/games/die-lou-gaoshou/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
     <loc>https://wantcar-games.vercel.app/play/wendang-lushi/</loc>
     <changefreq>weekly</changefreq>
   </url>
