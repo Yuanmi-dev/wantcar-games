@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "./vendor/GLTFLoader.js";
 
 const M = "./assets/models/";
-const FILES = { truck: "wl-truck.glb", wheel: "wl-wheel.glb", pot: "wl-pot.glb", crate: "wl-crate.glb",
+const FILES = { truck: "wl-sedan.glb", wheel: "wl-wheel.glb", pot: "wl-pot.glb", crate: "wl-crate.glb",
   tree: "ac-tree.glb", house: "ac-house.glb", props: "ac-props.glb" };
 
 const COL = {
@@ -401,13 +401,14 @@ function makeCarRig(withBed) {
   truck.position.y = -0.58;
   const parts = {};
   truck.traverse((o) => { if (o.isMesh) parts[o.name] = o; });
-  if (!withBed) { ["bed_floor", "bed_walls"].forEach((n) => { if (parts[n]) parts[n].visible = false; }); }
+  // 沒陶罐的關卡：車頂防滑墊也收起來
+  ["pad", "pad_ring"].forEach((n) => { if (parts[n]) parts[n].visible = !!withBed; });
   body.add(truck);
   rig.add(body);
   rig.userData = { body, truck, parts, wheels: [], roofClone: null, dents: [], smoke: null, withBed };
   // dent patches
   const dentMat = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.9, transparent: true, opacity: 0.0 });
-  const spots = { front: [1.13, 0.1, 0.62], rear: [-1.13, 0.12, 0.62], side: [0.2, 0.05, 0.685], roof: [-0.48, 1.12, 0.3] };
+  const spots = { front: [1.0, 0.14, 0.60], rear: [-1.0, 0.14, 0.60], side: [0.2, 0.10, 0.60], roof: [-0.2, 0.46, 0.50] };
   for (const k of Object.keys(spots)) {
     const d = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), dentMat.clone());
     d.position.set(spots[k][0], spots[k][1], spots[k][2]);
@@ -417,6 +418,36 @@ function makeCarRig(withBed) {
   }
   scene.add(rig);
   return rig;
+}
+
+// 車頂防滑墊警示光環：陶罐晃動（黃）／危險（紅、快閃）
+let potRing = null;
+const RING_COL = { wobble: 0xffc23d, danger: 0xff5a4a };
+function updatePotRing(S, car) {
+  if (!potRing) {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.028, 10, 48), new THREE.MeshBasicMaterial({ color: 0xffc23d, transparent: true, opacity: 0, depthWrite: false }));
+    ring.rotation.x = Math.PI / 2;
+    g.add(ring);
+    g.userData.ring = ring;
+    scene.add(g);
+    potRing = g;
+  }
+  const c = car.cargo && car.cargo[0];
+  const st = S.pot ? S.pot.status : "";
+  if (!c || !car.roof || (st !== "wobble" && st !== "danger")) { potRing.visible = false; return; }
+  const wp = car.roof.getWorldPoint({ x: 0, y: 0.04 + 0.035 + 0.012 });
+  potRing.visible = true;
+  potRing.position.set(wp.x, wp.y, 0);
+  potRing.rotation.set(0, 0, car.roof.getAngle());
+  const ring = potRing.userData.ring;
+  const t = S.tRun || 0;
+  const rate = st === "danger" ? 16 : 7;
+  const pulse = 0.5 + 0.5 * Math.sin(t * rate);
+  ring.material.color.setHex(RING_COL[st]);
+  ring.material.opacity = (st === "danger" ? 0.55 : 0.4) + 0.45 * pulse;
+  const sc = 1 + (st === "danger" ? 0.14 : 0.07) * pulse;
+  ring.scale.set(sc, sc, 1);
 }
 
 function syncWheel(rig, idx, wb, broken) {
@@ -453,27 +484,24 @@ function updateCar(S, rig) {
   rig.position.set(p.x, p.y, 0);
   rig.rotation.set(0, 0, ch.getAngle());
   const ud = rig.userData;
-  const wantBed = !!car.bed;
-  if (ud.withBed !== wantBed) { ["bed_floor", "bed_walls"].forEach((n) => { if (ud.parts[n]) ud.parts[n].visible = wantBed; }); ud.withBed = wantBed; }
+  const wantBed = !!(car.cargo && car.cargo.length);
+  ud.withBed = wantBed;
   const d = car.dmg || {};
   const roofBroken = (car.breakables || []).some((b) => b.kind === "roof" && b.broken);
-  if (ud.parts.roof) ud.parts.roof.visible = !roofBroken;
+  const roofSet = ["roof", "pad", "pad_ring"];
+  roofSet.forEach((n) => { if (ud.parts[n]) ud.parts[n].visible = !roofBroken && (n === "roof" || wantBed); });
   if (roofBroken && car.roof) {
-    if (!ud.roofClone) { ud.roofClone = ud.parts.roof.clone(); ud.roofClone.visible = true; scene.add(ud.roofClone); }
-    const rp = car.roof.getPosition();
+    if (!ud.roofClone) {
+      ud.roofClone = new THREE.Group();
+      roofSet.forEach((n) => { if (ud.parts[n]) { const c = ud.parts[n].clone(); c.visible = true; ud.roofClone.add(c); } });
+      scene.add(ud.roofClone);
+    }
+    const rp = car.roof.getPosition(), a = car.roof.getAngle();
+    const ox = -0.12, oy = 0.60; // 車頂本體中心（本機座標）；模型原點在底盤下方 0.58
+    const dx = -ox, dy = -oy - 0.58;
     ud.roofClone.visible = true;
-    ud.roofClone.position.set(rp.x - (-0.48) * Math.cos(car.roof.getAngle()) , rp.y, 0);
-    // roof mesh has geometry in model coords; align by putting model origin at roof body minus its local offset
-    const a = car.roof.getAngle();
-    const ox = -0.272, oy = 0.6007; // roof body centre relative to chassis
-    ud.roofClone.position.set(rp.x - (ox * Math.cos(a) - oy * Math.sin(a)), rp.y - (ox * Math.sin(a) + oy * Math.cos(a)) - 0.58 * 0 , 0);
+    ud.roofClone.position.set(rp.x + dx * Math.cos(a) - dy * Math.sin(a), rp.y + dx * Math.sin(a) + dy * Math.cos(a), 0);
     ud.roofClone.rotation.set(0, 0, a);
-    ud.roofClone.position.x += 0.58 * Math.sin(a) * 0; 
-    // model offset: truck positioned at y=-0.58 in chassis frame
-    ud.roofClone.position.x += Math.sin(a) * 0.58 * 0;
-    const lx = 0, ly = -0.58;
-    ud.roofClone.position.x += lx * Math.cos(a) - ly * Math.sin(a);
-    ud.roofClone.position.y += lx * Math.sin(a) + ly * Math.cos(a);
   } else if (ud.roofClone) ud.roofClone.visible = false;
   if (ud.parts.bumper) ud.parts.bumper.visible = !d.bumperOff;
   // dents
@@ -490,6 +518,7 @@ function updateCar(S, rig) {
   const tilt = ((d.suspF || 0) - (d.suspR || 0)) * 0.06;
   ud.body.rotation.z = -tilt;
   ud.body.position.y = -((d.suspF || 0) + (d.suspR || 0)) * 0.03;
+  updatePotRing(S, car);
   syncWheel(rig, 0, car.rear && car.rear.body, false);
   syncWheel(rig, 1, car.front && car.front.body, false);
 }
@@ -713,6 +742,7 @@ export function frame(S) {
     focus = { x: p.x, y: p.y };
   } else {
     // 首頁：展示小車停在草地上
+    if (potRing) potRing.visible = false;
     if (carRig) { carRig.visible = false; carRig.userData.wheels.forEach((w) => (w.visible = false)); if (carRig.userData.roofClone) carRig.userData.roofClone.visible = false; }
     bodyMeshes.forEach((m) => { if (m) m.visible = false; });
     vfxPool.forEach((m) => (m.visible = false));
@@ -725,7 +755,8 @@ export function frame(S) {
     const gy = Math.sin(0) * 0.5;
     menuCar.position.set(0, gy + 0.58 + 0.0, 0);
     menuCar.rotation.set(0, 0, 0);
-    ["bed_floor", "bed_walls"].forEach((n) => { if (menuCar.userData.parts[n]) menuCar.userData.parts[n].visible = true; });
+    ["pad", "pad_ring"].forEach((n) => { if (menuCar.userData.parts[n]) menuCar.userData.parts[n].visible = true; });
+    if (potRing) potRing.visible = false;
     if (menuCar.userData.parts.roof) menuCar.userData.parts.roof.visible = true;
     if (menuCar.userData.parts.bumper) menuCar.userData.parts.bumper.visible = true;
     tintDamage(menuCar, 0, false);
@@ -737,7 +768,7 @@ export function frame(S) {
     // 陶罐放在貨斗
     if (!menuCar.userData.pot) { const pot = cloneScene(assets.pot); scene.add(pot); menuCar.userData.pot = pot; }
     menuCar.userData.pot.visible = true;
-    menuCar.userData.pot.position.set(0.5, gy + 0.58 + 0.445, 0);
+    menuCar.userData.pot.position.set(-0.12, gy + 1.257, 0);
     const camY = gy + (portrait ? 1.3 : 1.6);
     placeCamera(portrait ? 0.2 : 0, camY, 0.5, portrait ? 0.27 : 0.55, ppm, S.viewW, S.viewH, 0, 0);
     focus = { x: 0, y: gy };

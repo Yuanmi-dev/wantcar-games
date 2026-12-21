@@ -16,6 +16,7 @@
     TORQUE_REAR: 11.8,     // 力矩隨半徑縮小，維持相近驅動力
     TORQUE_FRONT: 10.3,
     BRAKE_TORQUE: 20.6,
+    BRAKE_TORQUE_CARGO: 4.4, // 載陶罐時煞車力道可分段（輕煞約 3 m/s²、全煞鎖死），否則任何煞車都會瞬間鎖輪
     COAST_TORQUE: 1.6,     // 無輸入時的引擎煞車／滾動阻力；陡坡仍可緩緩下滑
     STOP_VX: 0.28,         // 視為停穩的水平速度
     REVERSE_HOLD_S: 0.6,   // 停穩後持續按住煞車，超過此時長才進入倒車
@@ -29,8 +30,20 @@
     BREAK_WHEEL_IMPACT: 95, // 輪子只在撞擊衝量過大時脫落，不用懸吊反力       // 輪軸反力超過此值（N，已乘 inv_dt 尺度）則脫落
     BREAK_PART: 200,
     BREAK_CARGO: 55,
-    BREAK_CARGO_IMPACT: 12, // 陶罐與車斗／地面的撞擊衝量，超過則碎
+    BREAK_CARGO_IMPACT: 3.0, // 陶罐撞到地面／障礙的法向速度變化（m/s），超過則碎（衝量 = 質量 × 此值）
+    BREAK_CARGO_PAD_IMPACT: 6.5, // 落回車頂的撞擊門檻（較耐撞）
     CARGO_FAIL_DELAY: 0.4, // 摔破／掉出後稍等再結算，讓破碎動畫看得到
+    CARGO_FLY_DELAY: 0.9,  // 陶罐飛出車頂後留時間給拋物線與碎裂動畫
+    // 車頂陶罐：站在防滑墊上，底部固定、角度有彈性（會晃）；超過臨界傾角或瞬間反力就脫離
+    POT_GRIP_HZ: 3.0,       // 防滑墊上陶罐搖晃的自然頻率
+    POT_GRIP_ZETA: 0.22,    // 搖晃阻尼
+    POT_GRIP_ACC: 6.0,      // 防滑墊抓地極限：沿車頂方向的慣性加速度（m/s²，約 0.43g；含坡度分量），超過就滑脫
+    POT_ACC_TAU: 0.18,      // 慣性加速度的低通時間常數（秒），濾掉輪胎／懸吊的瞬間抖動
+    POT_TILT_CRIT: 0.60,    // 臨界傾角（弧度，約 34°，略過罐底邊緣翻倒角 30°）：超過就掙脫防滑墊
+    POT_NORMAL_CRIT: 4.8,   // 沿車頂法線的瞬間反力超過 (值 × m·g) 也脫離（落地、撞擊、過快衝過顛簸）
+    POT_FREE_FRICTION: 0.10, // 脫離後陶罐與車頂的摩擦（容易滑出去）
+    POT_WARN: 0.38,         // 危險度超過此值：搖晃警示（黃）
+    POT_DANGER: 0.72,       // 危險度超過此值：危險警示（紅）
     DMG_I0: 18,            // 低於此的衝量不算傷（腳本最大約 10；終點牆約 37 會留刮痕）
     DMG_ISPAN: 36,
     DMG_COOL: 0.12,
@@ -254,6 +267,8 @@
     if (!btn) return;
     btn.setAttribute("aria-pressed", store.muted ? "false" : "true");
     btn.textContent = store.muted ? "聲音 關" : "聲音 開";
+    const mm = document.getElementById("mapMute");
+    if (mm) mm.textContent = btn.textContent;
   }
   function setMuted(on) {
     store.muted = !!on;
@@ -368,13 +383,12 @@
     const gas = playing && car ? (car.gas || 0) : 0;
     updateEngine(gas, playing);
     if (playing && car.cargo.length && !cargoLost) {
-      const pot = car.cargo[0];
-      if (pot.body && !pot.broken) {
-        const v = pot.body.getLinearVelocity(), base = car.chassis.getLinearVelocityFromWorldPoint(pot.body.getPosition());
-        const tilt = car.chassis.getAngle();
-        const sliding = Math.abs((v.x-base.x)*Math.cos(tilt)+(v.y-base.y)*Math.sin(tilt));
-        if (sliding > .5 && tRun - audio.lastJarAt > 1) {
-          playSfx("land", {vol:.25}); audio.lastJarAt = tRun;
+      const c = car.cargo[0];
+      if (c && c.body && !c.broken && !c.released) {
+        if (c.danger >= CFG.POT_DANGER) {
+          if (tRun - audio.lastJarAt > 0.38) { playSfx("tap", { vol: 0.5, rate: 1.7 }); audio.lastJarAt = tRun; }
+        } else if (c.danger >= CFG.POT_WARN && tRun - audio.lastJarAt > 0.8) {
+          playSfx("land", { vol: 0.16, rate: 1.5 }); audio.lastJarAt = tRun;
         }
       }
     }
@@ -972,14 +986,14 @@
       }
     },
     {
-      id: 7, name: "陶罐要穩", hint: "車斗裡有陶罐，摔破或掉出去就失敗。顛簸或重刹都可能弄掉，慢即是快。",
-      par3: 50, par2: 64, cargo: true,
+      id: 7, name: "陶罐要穩", hint: "車頂防滑墊上放著陶罐，摔破或飛出車頂就失敗。猛加速、急煞或衝過顛簸都會把罐子甩出去，慢即是快。",
+      par3: 58, par2: 74, cargo: true,
       bot: [
-        { x: 0, v: 3.2 }, { x: 8, v: 3.6 }, { x: 18, v: 3.4 }, { x: 28, v: 3.2 },
-        { x: 40, v: 3.0 }, { x: 52, v: 2.2 }, { x: 64, v: 1.2 }
+        { x: 0, v: 3.0 }, { x: 9, v: 3.0 }, { x: 12, v: 2.0 }, { x: 25, v: 2.0 },
+        { x: 30, v: 2.4 }, { x: 50, v: 2.0 }, { x: 56, v: 1.6 }, { x: 64, v: 1.2 }
       ],
       build: function (b) {
-        b.pad(8).flat(5).rough(11, 0.30, 6).flat(4).slope(5, 1.05).slope(5, -1.05)
+        b.pad(8).flat(5).rough(11, 0.20, 6).flat(4).slope(5, 1.05).slope(5, -1.05)
           .flat(3).bump(4.2, 0.85).flat(4).bump(4, 0.70).flat(3).bump(3.6, 0.80).flat(5).goalStop(5.6, 3.4);
       }
     },
@@ -1031,13 +1045,13 @@
       id: 12, name: "收工路試", hint: "綜合考試：坡、橋、缺口、貨物。零件要在；陶罐摔破或掉出去就失敗。旗門前記得煞車。",
       par3: 51, par2: 66, cargo: true,
       bot: [
-        { x: 0, v: 3.8 }, { x: 10, v: 5.0 }, { x: 20, v: 3.6 }, { x: 32, v: 3.8 },
-        { x: 42, v: 7.2 }, { x: 52, v: 3.0 }, { x: 64, v: 2.6 }, { x: 80, v: 1.2 }
+        { x: 0, v: 3.0 }, { x: 10, v: 3.0 }, { x: 16, v: 2.2 }, { x: 22, v: 2.0 }, { x: 28, v: 2.2 },
+        { x: 32, v: 2.4 }, { x: 44, v: 2.4 }, { x: 56, v: 2.2 }, { x: 64, v: 1.8 }, { x: 80, v: 1.2 }
       ],
       build: function (b) {
-        b.pad(8).flat(4).slope(7, 2.3).flat(2.2).slope(6, -2.3).flat(3)
-          .bridge(8, 1.1).flat(4).leap(1.85, 0.52, 7.0).flat(3)
-          .bump(4.2, 0.55).flat(3).bump(4, 0.5).flat(8).goalStop(5.6, 3.4);
+        // 陶罐放車頂後：坡度放緩、把需要高速衝刺的缺口換成緩凸台（衝刺落地的撞擊會把車頂陶罐甩出去）
+        b.pad(8).flat(4).slope(7, 1.6).flat(2.2).slope(6, -1.6).flat(3)
+          .bridge(8, 1.1).flat(4).bump(4.2, 0.50).flat(3).bump(4, 0.45).flat(3).bump(4, 0.45).flat(8).goalStop(5.6, 3.4);
       }
     },
     {
@@ -1110,7 +1124,7 @@
         { x: 50, v: 2.0 }, { x: 64, v: 1.15 }
       ],
       build: function (b) {
-        b.pad(8).flat(12).crossing({ period: 5.0, openFor: 3.1, phase: 0, gap: 2.9 })
+        b.pad(8).flat(12).crossing({ period: 5.4, openFor: 4.0, phase: 0, gap: 2.9 })
           .flat(8).wet(6).flat(6).dockBay(6.6, 2.3);
       }
     }
@@ -1132,19 +1146,36 @@
     return { groupIndex: 0, categoryBits: CAT.CARGO, maskBits: CAT.GROUND | CAT.PROP | CAT.CARGO | CAT.CAR };
   }
 
+  // 車頂與陶罐幾何（本機座標，y 朝上；與 assets/models/wl-sedan 對齊：車頂平面 z=1.22 → y=0.64）
+  const ROOF = { cx: -0.12, cy: 0.60, halfW: 0.55, halfH: 0.04, padR: 0.31 };
+  const POT = {
+    h0: 0.195, // 陶罐本體原點離罐底
+    // 凸多邊形外形（罐底在 y=-0.195，罐口在 y=+0.195），罐底半寬 0.105 → 約 30° 會翻過底緣
+    verts: [
+      { x: -0.105, y: -0.195 }, { x: 0.105, y: -0.195 }, { x: 0.16, y: -0.10 }, { x: 0.195, y: 0.0 },
+      { x: 0.17, y: 0.08 }, { x: 0.12, y: 0.135 }, { x: 0.115, y: 0.195 }, { x: -0.115, y: 0.195 },
+      { x: -0.12, y: 0.135 }, { x: -0.17, y: 0.08 }, { x: -0.195, y: 0.0 }, { x: -0.16, y: -0.10 }
+    ]
+  };
+
   function createCar(world, x, y, withCargo) {
-    // 碰撞外形貼齊 concept-03 精靈輪廓（凸包，最多 8 點）
-    const chassisVerts = [
-      { x: 0.0295, y: -0.3378 }, { x: 1.4295, y: -0.3324 }, { x: 1.5345, y: -0.1616 },
-      { x: 1.4295, y: 0.0861 }, { x: 0.2125, y: 0.4657 }, { x: -0.2559, y: 0.5599 },
-      { x: -1.3625, y: 0.2934 }, { x: -1.3732, y: -0.2678 }
+    // 碰撞外形對齊 wl-sedan 轎車模型：下車身（引擎蓋＋行李廂）＋梯形車廂（本機座標，y 朝上，原點離地 0.58）
+    const lowerVerts = [
+      { x: -1.38, y: -0.34 }, { x: 1.42, y: -0.34 }, { x: 1.53, y: -0.22 }, { x: 1.53, y: 0.10 },
+      { x: 1.40, y: 0.20 }, { x: -1.30, y: 0.20 }, { x: -1.44, y: 0.08 }, { x: -1.44, y: -0.22 }
     ];
+    const cabinVerts = [{ x: -0.98, y: 0.18 }, { x: -0.64, y: 0.56 }, { x: 0.40, y: 0.56 }, { x: 0.84, y: 0.18 }];
     const chassis = world.createBody({ type: "dynamic", position: { x: x, y: y }, angularDamping: 0.15 });
     const fxC = chassis.createFixture({
-      shape: new pl.Polygon(chassisVerts),
+      shape: new pl.Polygon(lowerVerts),
       density: 1.15, friction: 0.35, filter: filterCar()
     });
     fxC.setUserData({ kind: "chassis", color: palette.teal });
+    const fxCab = chassis.createFixture({
+      shape: new pl.Polygon(cabinVerts),
+      density: 1.15, friction: 0.35, filter: filterCar()
+    });
+    fxCab.setUserData({ kind: "chassis", color: palette.teal });
     // 車頭配重，避免一給油就翹成直立（接近真實前軸荷重）
     const fxB = chassis.createFixture({
       shape: new pl.Box(0.28, 0.12, { x: 0.72, y: -0.12 }, 0),
@@ -1153,9 +1184,9 @@
     fxB.setUserData({ kind: "ballast", color: palette.teal });
 
     // 可掉落的車頂殼
-    const roof = world.createBody({ type: "dynamic", position: { x: x + SPRITE.roof.cx, y: y + SPRITE.roof.cy } });
+    const roof = world.createBody({ type: "dynamic", position: { x: x + ROOF.cx, y: y + ROOF.cy } });
     const fxR = roof.createFixture({
-      shape: new pl.Box(SPRITE.roof.w * SPRITE.mPerPx * 0.5, SPRITE.roof.h * SPRITE.mPerPx * 0.5),
+      shape: new pl.Box(ROOF.halfW, ROOF.halfH),
       density: 0.25, friction: 0.3, filter: filterCar()
     });
     fxR.setUserData({ kind: "roof", color: palette.roof });
@@ -1181,48 +1212,46 @@
     const front = makeWheel(x + 0.8651538461538463, CFG.TORQUE_FRONT);
 
     const cargo = [];
-    let bed = null;
+    const bed = null;
     if (withCargo) {
-      // 車頭蓋上的淺車斗：平底與矮牆，小心開可保住，急加速／急煞／落地會滑動或跳出
-      bed = { cx: 0.50, floorY: 0.40, halfW: 0.34, floorH: 0.045, wallH: 0.24, wallT: 0.045 };
-      bed.floorTop = bed.floorY + bed.floorH;
-      const fdBed = { density: 0.4, friction: 0.48, restitution: 0.08, filter: filterBed() };
-      const fxFloor = chassis.createFixture({
-        shape: new pl.Box(bed.halfW, bed.floorH, { x: bed.cx, y: bed.floorY }, 0),
-        ...fdBed
+      // 車頂：平面＋中央防滑墊（只跟陶罐碰撞）；陶罐站在墊上，底部固定、角度有彈性
+      const fdTop = { friction: 0.30, restitution: 0.05, filter: filterBed() };
+      const fxTop = roof.createFixture({ shape: new pl.Box(ROOF.halfW, ROOF.halfH), ...fdTop });
+      fxTop.setUserData({ kind: "bed" });
+      const padHalfH = 0.0175;
+      const fxPad = roof.createFixture({
+        shape: new pl.Box(ROOF.padR, padHalfH, { x: 0, y: ROOF.halfH + padHalfH }, 0),
+        friction: 0.95, restitution: 0.02, filter: filterBed()
       });
-      fxFloor.setUserData({ kind: "bed" });
-      const wallY = bed.floorTop + bed.wallH * 0.5;
-      const fxWallL = chassis.createFixture({
-        shape: new pl.Box(bed.wallT, bed.wallH * 0.5, { x: bed.cx - bed.halfW + bed.wallT, y: wallY }, 0),
-        ...fdBed
-      });
-      fxWallL.setUserData({ kind: "bed" });
-      const fxWallR = chassis.createFixture({
-        shape: new pl.Box(bed.wallT, bed.wallH * 0.5, { x: bed.cx + bed.halfW - bed.wallT, y: wallY }, 0),
-        ...fdBed
-      });
-      fxWallR.setUserData({ kind: "bed" });
-      const potR = 0.20;
+      fxPad.setUserData({ kind: "bed" });
+      const padTop = ROOF.halfH + padHalfH * 2;
       const pot = world.createBody({
         type: "dynamic",
-        position: { x: x + bed.cx, y: y + bed.floorTop + potR + 0.012 },
-        angularDamping: 0.32,
-        linearDamping: 0.04
+        position: { x: x + ROOF.cx, y: y + ROOF.cy + padTop + POT.h0 + 0.002 },
+        angularDamping: 0.05,
+        linearDamping: 0.02
       });
       const fxP = pot.createFixture({
-        shape: new pl.Circle(potR),
-        density: 0.7, friction: 0.4, restitution: 0.2, filter: filterCargo()
+        shape: new pl.Polygon(POT.verts),
+        density: 1.2, friction: 0.9, restitution: 0.12
       });
-      fxP.setUserData({ kind: "pot", color: palette.pot, breakImpulse: CFG.BREAK_CARGO_IMPACT });
-      cargo.push({ body: pot, joint: null, kind: "pot", broken: false, radius: potR, breakForce: CFG.BREAK_CARGO });
+      const potMass = pot.getMass();
+      fxP.setUserData({ kind: "pot", color: palette.pot, breakImpulse: potMass * CFG.BREAK_CARGO_IMPACT, padImpulse: potMass * CFG.BREAK_CARGO_PAD_IMPACT });
+      const grip = world.createJoint(new pl.WeldJoint(
+        { frequencyHz: CFG.POT_GRIP_HZ, dampingRatio: CFG.POT_GRIP_ZETA },
+        chassis, pot, { x: x + ROOF.cx, y: y + ROOF.cy + padTop }
+      ));
+      cargo.push({
+        body: pot, joint: grip, kind: "pot", broken: false, radius: 0.2, fixture: fxP, mass: potMass,
+        released: false, danger: 0, tilt: 0, normalRatio: 1, accF: 0, alongAcc: 0, nrF: 1, pvx: null, pvy: null, maxTilt: 0, maxDanger: 0, releaseWhy: ""
+      });
     }
 
     const breakables = [
       { body: roof, joint: roofJ, kind: "roof", broken: false, breakForce: CFG.BREAK_PART },
       { body: rear.body, joint: rear.joint, kind: "wheel", broken: false, breakForce: CFG.BREAK_WHEEL, wheel: rear },
       { body: front.body, joint: front.joint, kind: "wheel", broken: false, breakForce: CFG.BREAK_WHEEL, wheel: front }
-    ].concat(cargo);
+    ];
 
     return {
       chassis: chassis, roof: roof, rear: rear, front: front, cargo: cargo, bed: bed, breakables: breakables,
@@ -1807,7 +1836,7 @@
     } else if (brake > 0) {
       // 真正的煞車：馬達速度 0、高扭力把車輪剎住；扭力隨力度縮放
       speed = 0;
-      torque = CFG.BRAKE_TORQUE * brake * (gas > 0 ? 1.05 : 1);
+      torque = (level && level.cargo ? CFG.BRAKE_TORQUE_CARGO : CFG.BRAKE_TORQUE) * brake * (gas > 0 ? 1.05 : 1);
     } else {
       // 無輸入：輕微引擎煞車，陡坡重力仍可慢慢下滑
       speed = 0;
@@ -2306,6 +2335,17 @@
 
     for (let i = 0; i < 45; i++) { world.step(CFG.TICK, CFG.VEL_IT, CFG.POS_IT); world.clearForces(); }
     if (car) snapCam();
+    // 陶罐只跟防滑墊／車頂平面（kind "bed"）和地面、障礙碰撞，不跟車身、車頂殼、輪子相交；
+    // 罐子還在防滑墊上（未脫離）時，墊面碰撞也關掉，由底部接點＋彈性關節撐住
+    world.on("pre-solve", function (contact) {
+      const ua = contact.getFixtureA().getUserData(), ub = contact.getFixtureB().getUserData();
+      if (!ua || !ub) return;
+      let potUd = null, other = null;
+      if (ua.kind === "pot") { potUd = ua; other = ub; } else if (ub.kind === "pot") { potUd = ub; other = ua; } else return;
+      const k = other.kind;
+      if (k === "chassis" || k === "ballast" || k === "roof" || k === "wheel") { contact.setEnabled(false); return; }
+      if (k === "bed" && !potUd.released) contact.setEnabled(false);
+    });
     world.on("post-solve", function (contact, impulse) {
       const im = impulse && impulse.normalImpulses ? impulse.normalImpulses[0] : 0;
       if (!(im > 0)) return;
@@ -2313,12 +2353,104 @@
       const fb = contact.getFixtureB();
       [fa, fb].forEach(function (fx) {
         const ud = fx && fx.getUserData && fx.getUserData();
-        if (ud && (ud.kind === "plank" || ud.kind === "wheel" || ud.kind === "pot") && ud.breakImpulse && im > ud.breakImpulse) {
+        if (!ud) return;
+        if (ud.kind === "pot") {
+          const other = (fx === fa ? fb : fa).getUserData() || {};
+          const lim = other.kind === "bed" ? ud.padImpulse : ud.breakImpulse;
+          if (lim && im > lim) ud._wantBreak = true;
+          return;
+        }
+        if ((ud.kind === "plank" || ud.kind === "wheel") && ud.breakImpulse && im > ud.breakImpulse) {
           ud._wantBreak = true;
         }
       });
       noteCarImpact(contact, im);
     });
+  }
+
+  // 車頂陶罐：以車頂座標算慣性（反力）與傾角；超過臨界就掙脫防滑墊，之後靠一般剛體物理滑出、翻滾、拋物線飛出
+  function potStatusOf(c) {
+    if (!c) return "";
+    if (c.broken) return "broken";
+    if (c.released) return "loose";
+    if (c.danger >= CFG.POT_DANGER) return "danger";
+    if (c.danger >= CFG.POT_WARN) return "wobble";
+    return "ok";
+  }
+  function releasePot(c, why) {
+    if (c.released || !c.joint) return;
+    try { world.destroyJoint(c.joint); } catch (e) {}
+    c.joint = null; c.released = true; c.releaseWhy = why; c.releaseAcc = c.accF; c.releaseAt = tRun; c.danger = 1;
+    try {
+      c.fixture.getUserData().released = true;
+      c.fixture.setFriction(CFG.POT_FREE_FRICTION);
+      for (let ce = c.body.getContactList(); ce; ce = ce.next) { ce.contact.resetFriction(); }
+    } catch (e) {}
+    c.body.setAngularDamping(0.02);
+    c.body.setAwake(true);
+    if (!botMode) { playSfx("land", { vol: 0.5, rate: 0.8 }); }
+    const q = c.body.getPosition();
+    pushVfx({ kind: "shock", x: q.x, y: q.y - 0.1, vx: 0, vy: 0, life: 0.35, age: 0, r: 0.22 });
+  }
+  function stepRoofPot(dt) {
+    if (!car || !car.cargo || !car.roof) return;
+    const roof = car.roof, g = CFG.GRAVITY;
+    for (let i = 0; i < car.cargo.length; i++) {
+      const c = car.cargo[i];
+      if (!c.body || c.broken) continue;
+      const rel = wrapAng(c.body.getAngle() - roof.getAngle());
+      c.tilt = rel;
+      if (Math.abs(rel) > c.maxTilt) c.maxTilt = Math.abs(rel);
+      if (!c.released) {
+        // 車身質心的真實加速度（含重力造成的坡度分量），投影到車頂平面：
+        //   A_along = (a − g)·û  → 把陶罐往後／前推的慣性加速度（急加速 > 0 推向後方，急煞 < 0 推向前方）
+        //   A_norm  = (a − g)·n̂ / g → 1 = 靜止；落地重擊遠大於 1；騰空接近 0
+        const cv = car.chassis.getLinearVelocity();
+        let aX = 0, aY = 0;
+        if (c.pvx != null) { aX = (cv.x - c.pvx) / dt; aY = (cv.y - c.pvy) / dt; }
+        c.pvx = cv.x; c.pvy = cv.y;
+        const ang = roof.getAngle(), ux = Math.cos(ang), uy = Math.sin(ang);
+        const fx = aX, fy = aY + g; // a − g_vec, g_vec = (0, −g)
+        const Ft = fx * ux + fy * uy;
+        const Fn = (-fx * uy + fy * ux) * c.mass;
+        c.normalRatio = Fn / (c.mass * g);
+        c.alongAcc = Ft;
+        c.accF += (c.alongAcc - c.accF) * Math.min(1, dt / CFG.POT_ACC_TAU);
+        const dTilt = Math.abs(rel) / CFG.POT_TILT_CRIT;
+        c.nrF += (c.normalRatio - c.nrF) * Math.min(1, dt / 0.04);
+        const dNorm = Math.max(0, (c.nrF - 1) / (CFG.POT_NORMAL_CRIT - 1));
+        const dAcc = Math.abs(c.accF) / CFG.POT_GRIP_ACC;
+        c.danger = Math.max(dTilt, dNorm, dAcc);
+        if (c.danger > c.maxDanger) c.maxDanger = c.danger;
+        if (tImmune <= 0 && st === "play") {
+          if (typeof roofBroken === "function" && roofBroken()) releasePot(c, "roof");
+          else if (dAcc >= 1) releasePot(c, "accel");
+          else if (dTilt >= 1) releasePot(c, "tilt");
+          else if (dNorm >= 1) releasePot(c, "shock");
+        }
+      } else if (st === "play" && !cargoFailReason) {
+        const lp = roof.getLocalPoint(c.body.getPosition());
+        if (Math.abs(lp.x) > ROOF.halfW + 0.10 || lp.y < ROOF.halfH + 0.08) {
+          armCargoFail("陶罐飛出車頂了", CFG.CARGO_FLY_DELAY);
+        } else if (Math.abs(rel) > 1.2) {
+          // 倒在車頂上沒滑出去：躺超過 1.2 秒才算翻倒
+          c.lyingT = (c.lyingT || 0) + dt;
+          if (c.lyingT > 1.2) armCargoFail("陶罐翻倒了", CFG.CARGO_FAIL_DELAY);
+        } else c.lyingT = 0;
+      }
+    }
+  }
+  function potHudText() {
+    if (cargoLost) return "　陶罐已掉";
+    const c = car && car.cargo && car.cargo[0];
+    const k = potStatusOf(c);
+    return k === "danger" ? "　陶罐危險！" : k === "wobble" ? "　陶罐在晃" : k === "loose" ? "　陶罐鬆脫！" : "　陶罐 穩";
+  }
+  function potSnapshot() {
+    const c = car && car.cargo && car.cargo[0];
+    if (!c || !c.body) return null;
+    return { status: potStatusOf(c), danger: c.danger, tilt: c.tilt, released: !!c.released, broken: !!c.broken,
+      normalRatio: c.normalRatio, accF: c.accF, maxTilt: c.maxTilt, maxDanger: c.maxDanger, why: c.releaseWhy || "" };
   }
 
   function breakPendingCargo() {
@@ -2530,12 +2662,13 @@
     if (tImmune <= 0) breakPendingPlanks();
     const nw = tImmune > 0 ? 0 : breakPendingWheels();
     const np = tImmune > 0 ? 0 : breakPendingCargo();
-    const n = (tImmune > 0 ? 0 : queueBreaks(world, car.breakables, 1 / dt)) + nw + np;
-    if (n) {
-      brokenCount += n;
-      spawnDebris(n);
+    const n = (tImmune > 0 ? 0 : queueBreaks(world, car.breakables, 1 / dt)) + nw;
+    if (n) brokenCount += n; // 陶罐摔破是「貨物」失敗，不算車上零件
+    if (n || np) {
+      spawnDebris(n + np);
       if (!botMode) playSfx("crash");
     }
+    stepRoofPot(dt);
     syncBreakDamage();
     applyPendingBumper();
     applyDamageHandling();
@@ -2552,7 +2685,7 @@
           fallen = true;
         }
       });
-      if (cargoLost) armCargoFail(shattered ? "陶罐摔破了" : "陶罐掉了");
+      if (cargoLost) armCargoFail(shattered ? "陶罐摔破了" : "陶罐掉了", shattered && car.cargo[0] && car.cargo[0].released ? CFG.CARGO_FAIL_DELAY : null);
     }
     if (st !== "play") return;
     tickImpactAudio();
@@ -2585,15 +2718,15 @@
     if (tRun > 180) finishRun(false, "逾時");
   }
 
-  function armCargoFail(reason) {
+  function armCargoFail(reason, delay) {
     cargoLost = true;
     if (cargoFailReason) return;
     cargoFailReason = reason || "陶罐掉了";
-    cargoFailT = CFG.CARGO_FAIL_DELAY;
+    cargoFailT = delay != null ? delay : CFG.CARGO_FAIL_DELAY;
     addShake(0.32);
     spawnCargoFailFx();
-    // 摔破時 stepSim 已播過撞擊音；掉出車斗才在這裡補一次
-    if (!botMode && reason === "陶罐掉了") playSfx("crash");
+    // 摔破時 stepSim 已播過撞擊音；掉出車頂才在這裡補一次
+    if (!botMode && (reason === "陶罐掉了" || reason === "陶罐翻倒了")) playSfx("crash");
   }
 
   function targetSpeed(x) {
@@ -2614,6 +2747,7 @@
     while (a < -Math.PI) a += Math.PI * 2;
     return a;
   }
+  let scriptDriver = null;
   function applyTapBot() {
     const pulse = 0.50, on = 0.20;
     const phase = tRun % pulse;
@@ -2649,6 +2783,13 @@
     if (botStyle === "full") { applyFullBot(); return; }
     if (botStyle === "neverBrake") { applyNeverBrakeBot(); return; }
     if (botStyle === "tap") { applyTapBot(); return; }
+    if (botStyle === "script" && scriptDriver) {
+      const o = scriptDriver(tRun, car) || {};
+      gasStrength = Math.max(0, Math.min(1, o.gas || 0)); brakeStrength = Math.max(0, Math.min(1, o.brake || 0));
+      gasHeld = gasStrength > 0; brakeHeld = brakeStrength > 0;
+      car.gas = gasStrength; car.brake = brakeStrength;
+      return;
+    }
     const p = car.chassis.getPosition();
     const v = car.chassis.getLinearVelocity();
     let want = targetSpeed(p.x);
@@ -2663,15 +2804,25 @@
         const d = pr.x - p.x;
         if (pr.kind === "crossing") {
           const lip = (pr.gap || 3.6) * 0.5 + 1.0;
-          if (!pr.open && d > -1 && d < 10) {
-            want = Math.min(want, d < lip + 1.4 ? 0 : 0.45);
-          } else if (pr.open && d > -1 && d < 11) {
+          // 棧橋快收回去了就先別上：剩餘開放時間要夠整台車通過
+          const ph = ((tRun + (pr.phase || 0)) % pr.period + pr.period) % pr.period;
+          const need = (Math.max(0, d) + (pr.gap || 3.6) + 1.6) / Math.max(3.2, v.x);
+          const safeOpen = pr.open && (!(level && level.cargo) || (pr.openFor + 0.4 - ph) > need);
+          if (!safeOpen && d > -1 && d < 10) {
+            want = Math.min(want, d < lip + 1.4 ? 0 : (level && level.cargo ? 1.3 : 0.45));
+          } else if (safeOpen && d > -1 && d < 11) {
             want = Math.max(want, level && level.cargo ? 3.3 : 5.2);
           }
         } else {
-          if (d > -1.0 && d < 10 && !pr.open) {
-            want = Math.min(want, d < 6.0 ? 0 : 0.4);
-          } else if (d > 0 && d < 7 && pr.open) {
+          // 閘門快關了就當它是關的：剩餘開放時間要夠車子衝過去
+          let gOpen = pr.open;
+          if (gOpen && pr.kind === "gate") {
+            const gph = ((tRun + (pr.phase || 0)) % pr.period + pr.period) % pr.period;
+            gOpen = (pr.openFor + 0.2 - gph) > (Math.max(0, d) + 0.5) / Math.max(4.5, v.x);
+          }
+          if (d > -1.0 && d < 10 && !gOpen) {
+            want = Math.min(want, d < 6.0 ? 0 : (d < 6.8 ? 0.4 : 1.4));
+          } else if (d > 0 && d < 7 && gOpen) {
             want = Math.max(want, 4.2);
           }
         }
@@ -2691,7 +2842,7 @@
     } else if (err > 0.35) {
       gasHeld = true;
       // 誤差大時滿力，接近目標才用部分力度
-      gasStrength = Math.max(CFG.PEDAL_TOUCH, Math.min(1, (err - 0.10) / 1.0));
+      gasStrength = Math.max(CFG.PEDAL_TOUCH, Math.min(1, (err - 0.10) / (level && level.cargo ? 1.0 : 0.5)));
     } else if (err < -0.45) {
       brakeHeld = true;
       brakeStrength = Math.max(CFG.PEDAL_TOUCH, Math.min(1, (-err - 0.15) / 1.0));
@@ -2701,6 +2852,12 @@
     const gY = p.y;
     if (wr > gY - 0.15 && wf > gY - 0.15 && v.y > 1.2) {
       if (v.x > want) { gasHeld = false; brakeHeld = false; gasStrength = 0; brakeStrength = 0; }
+    }
+    if (level && level.cargo && !(ang > 2.0)) {
+      // 載陶罐：平順開，油門最多 0.25、煞車最多 0.4（對應約 4.5 m/s² 與 3.5 m/s²，低於防滑墊極限）
+      const climbing = pitch > 0.08 && v.x < 1.2;
+      gasStrength = Math.min(gasStrength, climbing ? 0.6 : 0.25);
+      brakeStrength = Math.min(brakeStrength, 0.4);
     }
     car.gas = gasStrength;
     car.brake = brakeStrength;
@@ -3830,7 +3987,8 @@
         window.WL3D.frame({
           world: world, car: car, meta: meta, level: level, night: nightOn(), vfx: vfx,
           camX: camX, camY: camY, camAx: camAx, camAy: camAy, ppm: ppm, viewW: viewW, viewH: viewH,
-          shakeX: shakeX, shakeY: shakeY, dmgOverall: car ? dmgOverall() : 0, st: st
+          shakeX: shakeX, shakeY: shakeY, dmgOverall: car ? dmgOverall() : 0, st: st,
+          pot: car ? potSnapshot() : null, tRun: tRun
         });
       } catch (e) { if (!window.__wl3dErr) { window.__wl3dErr = e; console.error("3D render error", e); } }
       return;
@@ -3883,7 +4041,6 @@
     controls: document.getElementById("controls"),
     hint: document.getElementById("hintBar"),
     count: document.getElementById("count"),
-    levelList: document.getElementById("levelList"),
     resultTitle: document.getElementById("resultTitle"),
     resultBody: document.getElementById("resultBody"),
     btnNext: document.getElementById("btnNext")
@@ -3894,6 +4051,8 @@
     el.pause.classList.toggle("on", name === "pause");
     document.getElementById("sheetBrief").classList.toggle("on", name === "brief");
     el.result.classList.toggle("on", name === "result");
+    document.body.classList.toggle("atmenu", name === "menu");
+    if (name !== "menu") mapEl.pop.classList.remove("on");
   }
 
   function starText(n) {
@@ -3967,19 +4126,22 @@
       label: feats.map(function (f) { return names[f]; }).join("・") + (cargo ? "・載陶罐" : "") + (night ? "・夜路" : ""),
       hint: "把車停進旗門區，停穩就接下一段。" + (cargo ? "陶罐摔破或掉出去就失敗。" : ""),
       par3: 999, par2: 999, cargo: cargo, night: night, zone: zone,
-      bot: [{ x: 0, v: 4.2 }, { x: 12, v: 6.2 }, { x: 400, v: 6.2 }],
+      bot: cargo ? [{ x: 0, v: 3.0 }, { x: 12, v: 2.4 }, { x: 400, v: 2.4 }] : [{ x: 0, v: 4.2 }, { x: 12, v: 6.2 }, { x: 400, v: 6.2 }],
       build: function (b) {
         b.pad(8).flat(6);
+        // 載陶罐的路段：坡度、顛簸放緩，不出現需要衝刺的缺口跳台與蹺板（車頂的罐子經不起衝刺落地）
         feats.forEach(function (f) {
-          if (f === "slope") { const h = 1.2 + 1.6 * d; b.slope(7, h).flat(2).slope(7, -h); }
-          else if (f === "bump") b.bump(4, 0.45 + 0.45 * d);
-          else if (f === "rough") b.rough(10, 0.18 + 0.18 * d, 6);
+          if (cargo && f === "leap") f = "bump";
+          if (cargo && f === "seesaw") f = "slope";
+          if (f === "slope") { const h = cargo ? 1.0 + 0.4 * d : 1.2 + 1.6 * d; b.slope(7, h).flat(2).slope(7, -h); }
+          else if (f === "bump") b.bump(4, cargo ? 0.40 + 0.15 * d : 0.45 + 0.45 * d);
+          else if (f === "rough") b.rough(10, cargo ? 0.14 + 0.06 * d : 0.18 + 0.18 * d, 6);
           else if (f === "leap") b.flat(3).leap(1.6 + 0.6 * d, 0.5, 8 - 1.5 * d);
-          else if (f === "hill") { const h = 2.4 + 2.0 * d; b.slope(10, h).flat(2.5).slope(8, -h * 0.8); }
+          else if (f === "hill") { const h = cargo ? 1.8 + 0.5 * d : 2.4 + 2.0 * d; b.slope(10, h).flat(2.5).slope(8, -h * 0.8); }
           else if (f === "seesaw") b.seesaw(6.5, 0.2, { tippy: true, limit: 16 });
-          else if (f === "bowl") b.bowl(13, 1.1 + 0.6 * d);
-          else if (f === "crest") b.crest(8, 1.0 + 0.5 * d, 0);
-          else if (f === "ice") { b.surface("ice").slope(9, -(1.4 + 1.2 * d)).flat(3).surface("ground").slope(4, 1.2); }
+          else if (f === "bowl") b.bowl(13, cargo ? 0.8 + 0.2 * d : 1.1 + 0.6 * d);
+          else if (f === "crest") b.crest(8, cargo ? 0.8 + 0.2 * d : 1.0 + 0.5 * d, 0);
+          else if (f === "ice") { if (cargo) b.slope(9, -1.2).flat(3).slope(4, 1.0); else b.surface("ice").slope(9, -(1.4 + 1.2 * d)).flat(3).surface("ground").slope(4, 1.2); }
           else if (f === "bridge") b.bridge(12, 1.05);
           else if (f === "gate") b.flat(4).gate({ period: 4.4, openFor: 2.3 - 0.4 * d, phase: R() * 4 });
           else if (f === "crossing") b.flat(4).crossing({ period: 4.8, openFor: 2.9 - 0.4 * d, phase: R() * 4, gap: 2.8 + 0.5 * d });
@@ -4126,27 +4288,6 @@
     if (mode === "endless" || mode === "daily") startRun(mode, mode === "daily" ? { date: runDate } : { seed: undefined });
     else startLevel(level.id);
   }
-  function renderModes() {
-    const open = campaignDone(), today = todayStr();
-    const dl = store.daily, shown = streakShown(dl, today), played = dl.date === today;
-    const lock = "破完 " + LEVELS.length + " 關解鎖";
-    const box = mk("article", null, "modes" + (open ? " on" : ""));
-    box.id = "modes";
-    box.append(mk("h2", open ? "闖關完成，接下來玩這個" : "闖關之後", "small-h"));
-    const grid = mk("div", null, "modeGrid");
-    [
-      { id: "endless", title: "無限模式", sub: open ? (store.endless.best ? "最佳 " + store.endless.best + " 段" : "還沒玩過，一段比一段難") : lock, go: function () { startEndless(); } },
-      { id: "daily", title: "每日挑戰　" + today.slice(5).replace("-", "/"), sub: open ? (played ? "今日最佳 " + dl.best + " 段" : "今天還沒玩") + "　連續 " + shown + " 天" : lock, go: function () { startDaily(); } }
-    ].forEach(function (c, i) {
-      const bt = mkBtn("", function () { if (open) c.go(); }, open && (i === 0 ? !store.endless.runs : (store.endless.runs > 0 && !played)) ? "go" : "");
-      bt.id = "mode-" + c.id;
-      bt.disabled = !open;
-      bt.append(mk("span", c.title, "n"), mk("span", c.sub, "s"));
-      grid.append(bt);
-    });
-    box.append(grid);
-    return box;
-  }
   function beatRun(kind, opts) {
     opts = opts || {};
     const saved = { st: st, botMode: botMode, botStyle: botStyle, mode: mode };
@@ -4208,121 +4349,111 @@
     for (let i = 0; i < ids.length; i++) if (!isDone(ids[i]) && isUnlocked(ids[i])) return ids[i];
     return null;
   }
-  function hubCard(title) {
-    const box = mk("article");
-    box.append(mk("h2", title));
-    el.levelList.append(box);
-    return box;
-  }
-  function hubReset() {
-    el.levelList.replaceChildren();
-    el.menu.scrollTop = 0;
-  }
-
-  function renderMenu() { hubHome(); }
+  // ---------- 蜿蜒關卡地圖（與「綠燈放行」同款：由下往上爬的 S 型路線） ----------
+  function renderMenu() { renderMap(); }
 
   function goalText(L) {
     return isDockLevel(L) ? "目標：把陶罐停進卸貨月台，停穩。" : "目標：把車停進旗門區，停穩。";
   }
-  function hubHome() {
-    hubReset();
-    const all = TUTORIAL_IDS.concat(FREE_IDS);
-    const next = nextStation(all);
-    const done = all.filter(isDone).length;
-    const started = done > 0;
-    const hero = hubCard(started ? "歡迎回來" : "怎麼玩");
-    if (started) {
-      hero.append(mk("p", "已完成 " + done + " / " + all.length + " 關。" + (next ? "下一關：" + levelById(next).name + "。" : "全部關卡都完成了。")));
-    }
-    const steps = mk("ol", null, "steps");
-    ["按住右邊「油門」往前開。", "快到旗門前放開油門，再按左邊「煞車」。", "把車停進旗門區，停穩就過關。"].forEach(function (t) { steps.append(mk("li", t)); });
-    hero.append(steps);
-    const launch = mk("div", null, "row");
-    if (next) {
-      launch.append(mkBtn(started ? "接續第 " + all.indexOf(next) + 1 + " 關" : "開始第一關", function () { startLevel(next); }, "cta"));
-      if (started) launch.lastChild.textContent = "接續第 " + (all.indexOf(next) + 1) + " 關：" + levelById(next).name;
-    } else if (campaignDone()) {
-      launch.append(mkBtn(store.endless.runs ? "無限模式" : "挑戰無限模式", function () { startEndless(); }, "cta"));
-    } else {
-      launch.append(mkBtn("再玩一次第 " + all.length + " 關：" + levelById(all[all.length - 1]).name, function () { startLevel(all[all.length - 1]); }, "cta"));
-    }
-    hero.append(launch);
-    const more = mk("p", null, "quiet");
-    more.append(mkBtn("選擇關卡", levelPicker, "link"));
-    hero.append(more);
-
-    if (campaignDone()) el.levelList.append(renderModes());
-
-    const d = hubCard("進度與評分");
-    d.className = "quiet-card";
-    d.firstChild.className = "small-h";
-    [["操作教學", TUTORIAL_IDS], ["自由挑戰", FREE_IDS]].forEach(function (g) {
-      const ids = g[1];
-      const row = mk("p");
-      const n = ids.filter(isDone).length;
-      const stars = ids.reduce(function (t, id) { return t + (store.stars[id] || 0); }, 0);
-      row.append(mk("strong", g[0]), mk("span", "　已完成 " + n + " / " + ids.length + (n ? "　星等 " + stars + " / " + ids.length * 3 : "") + (isUnlocked(ids[0]) ? "" : "（完成操作教學後開放）") + "　"));
-      row.append(mkBtn("評分項目", function () { rubricView(g[0], ids); }, "link"));
-      d.append(row);
-    });
-    if (!campaignDone()) el.levelList.append(renderModes());
-    d.append(mk("small", "點踏板是輕踩，按住約 0.6 秒逐漸踩滿，按住時上下滑可調力道。電腦可用 W 加油、S 或空白鍵煞車；完全停穩後再按煞車可倒車。星等只記錄遊戲中的操作，不代表實際考驗結果。"));
+  const mapEl = {
+    wrap: document.getElementById("mapWrap"), nodes: document.getElementById("mapNodes"),
+    stars: document.getElementById("mapStars"), starsMax: document.getElementById("mapStarsMax"), mute: document.getElementById("mapMute"),
+    pop: document.getElementById("lvPop"), popNum: document.getElementById("popNum"), popKicker: document.getElementById("popKicker"),
+    popTitle: document.getElementById("popTitle"), popStars: document.getElementById("popStars"), popGoal: document.getElementById("popGoal"),
+    popTip: document.getElementById("popTip"), popRule: document.getElementById("popRule"), popStart: document.getElementById("popStart"),
+    popClose: document.getElementById("popClose"), toast: document.getElementById("mapToast")
+  };
+  let popLevel = null, mapToastT = null, mapBuilt = false;
+  function pct(v, total) { return (v / total * 100).toFixed(3) + "%"; }
+  const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="#8d8577"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#8d8577" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.6" fill="#fff8ea"/></svg>';
+  function flagSVG() {
+    return '<svg class="flag" viewBox="0 0 44 40" aria-hidden="true"><rect x="4" y="2" width="4" height="38" rx="2" fill="#8a5a3c"/><path d="M8 4 Q18 0 26 5 T42 5 V22 Q34 26 26 21 T8 21Z" fill="#f28a6a" stroke="#fffdf6" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="12.5" r="3.2" fill="#fff3c4"/></svg>';
   }
-
-  function levelPicker() {
-    hubReset();
-    const box = hubCard("選擇關卡");
-    box.append(mk("p", "共 " + LEVELS.length + " 關，照順序一關一關解鎖。"));
-    const search = mk("input");
-    search.type = "search";
-    search.placeholder = "搜尋關卡名稱或關號";
-    search.setAttribute("aria-label", search.placeholder);
-    const list = mk("div");
-    function filter() {
-      const q = search.value.trim();
-      const num = Number(q);
-      list.replaceChildren();
-      [["操作教學", TUTORIAL_IDS], ["自由挑戰", FREE_IDS]].forEach(function (g) {
-        const group = mk("div", null, "choices");
-        g[1].forEach(function (id, i) {
-          const L = levelById(id);
-          if (q && L.name.indexOf(q) < 0 && num !== id) return;
-          const open = isUnlocked(id);
-          const best = store.bestTime[id];
-          const b = mkBtn("", function () { if (open) startLevel(id); });
-          b.append(mk("span", (isDone(id) ? "✓　" : "") + "第 " + id + " 關　" + L.name));
-          b.append(mk("span", !open ? "尚未開放" : isDone(id) ? (starText(store.stars[id]) + (best != null ? "　" + best.toFixed(1) + " 秒" : "")) : "尚未完成", "s"));
-          b.disabled = !open;
-          group.append(b);
-        });
-        if (group.childElementCount) list.append(mk("h3", g[0]), group);
+  function starHTML(n) { let s = ""; for (let i = 1; i <= 3; i++) s += "<i" + (i <= n ? "" : ' class="off"') + ">★</i>"; return s; }
+  function allLevelIds() { return TUTORIAL_IDS.concat(FREE_IDS); }
+  function currentLevel() { return nextStation(allLevelIds()) || 0; }
+  function totalStars() { return LEVELS.reduce(function (a, L) { return a + (store.stars[L.id] || 0); }, 0); }
+  function mapToast(msg) {
+    mapEl.toast.textContent = msg; mapEl.toast.hidden = false; mapEl.toast.style.opacity = "1";
+    clearTimeout(mapToastT); mapToastT = setTimeout(function () { mapEl.toast.hidden = true; }, 1500);
+  }
+  function shake(elm) { elm.classList.remove("shake"); void elm.offsetWidth; elm.classList.add("shake"); }
+  function buildMapBG() {
+    if (mapBuilt || !window.LevelMap) return;
+    mapEl.wrap.insertAdjacentHTML("afterbegin", window.LevelMap.buildSVG());
+    mapBuilt = true;
+  }
+  function renderMap() {
+    if (!window.LevelMap) return;
+    buildMapBG();
+    const M = window.LevelMap, cur = currentLevel(), open = campaignDone(), n = LEVELS.length;
+    mapEl.nodes.replaceChildren();
+    mapEl.stars.textContent = String(totalStars());
+    mapEl.starsMax.textContent = "/" + n * 3;
+    mapEl.mute.textContent = store.muted ? "聲音 關" : "聲音 開";
+    LEVELS.forEach(function (L, i) {
+      const p = M.NODES[i];
+      if (!p) return;
+      const stars = store.stars[L.id] || 0;
+      const state = !isUnlocked(L.id) ? "locked" : stars ? "done" : "fresh";
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mnode " + state + (L.id === cur ? " cur" : "");
+      b.style.left = pct(p[0], M.W); b.style.top = pct(p[1], M.H);
+      b.dataset.level = String(L.id); b.dataset.state = state;
+      b.setAttribute("aria-label", "第 " + L.id + " 關 " + L.name + (state === "locked" ? "（未解鎖）" : ""));
+      let inner = '<span class="base"></span><span class="face"><span class="num">' + L.id + "</span></span>";
+      if (state === "locked") inner += '<span class="lock">' + LOCK_SVG + "</span>";
+      if (stars) inner += '<span class="mst">' + starHTML(stars) + "</span>";
+      if (L.id === cur) inner = '<span class="pulse"></span>' + flagSVG() + '<span class="bob">' + inner + "</span>";
+      b.innerHTML = inner;
+      b.addEventListener("click", function () {
+        if (state === "locked") { shake(b); mapToast("先通過第 " + (L.id - 1) + " 關才能解鎖"); return; }
+        openPop(L);
       });
-      if (!list.childElementCount) list.append(mk("p", "找不到對應關卡，可換個名稱或關號。"));
-    }
-    search.addEventListener("input", filter);
-    filter();
-    box.append(search, list, mkBtn("回首頁", hubHome));
-  }
-
-  function rubricView(name, ids) {
-    hubReset();
-    const box = hubCard(name + "評分項目");
-    box.append(mk("p", "每關都要把車停進旗門區並停穩才算完成。星等依完成時間與車況計算。"));
-    ids.forEach(function (id) {
-      const L = levelById(id);
-      const d = mk("details");
-      d.append(mk("summary", "第 " + (ids.indexOf(id) + 1) + " 關　" + L.name));
-      const ul = mk("ul");
-      ul.append(mk("li", isDockLevel(L) ? "完成：把陶罐完整停進卸貨月台並停穩。" : "完成：停進旗門區並停穩。"));
-      ul.append(mk("li", "★★★：" + L.par3 + " 秒內完成，且車身零件都在。"));
-      ul.append(mk("li", "★★：" + L.par2 + " 秒內完成。"));
-      ul.append(mk("li", "★：完成即得。"));
-      if (L.cargo) ul.append(mk("li", "陶罐摔破或掉出車斗，這次就不算完成。"));
-      ul.append(mk("li", "掉出跑道、車子報廢或超過 180 秒，這次不算完成。"));
-      d.append(ul);
-      box.append(d);
+      mapEl.nodes.appendChild(b);
     });
-    box.append(mk("p"), mkBtn("回首頁", hubHome));
+    const today = todayStr(), dl = store.daily, played = dl.date === today;
+    [["endless", "∞", "無限模式", open ? (store.endless.best ? "最佳 " + store.endless.best + " 段" : "一段比一段難") : "🔒 破完 " + n + " 關解鎖"],
+     ["daily", "☀", "每日挑戰", open ? (played ? "今日最佳 " + dl.best + " 段" : "今天還沒玩") + "<br>連續 " + streakShown(dl, today) + " 天" : "🔒 破完 " + n + " 關解鎖"]].forEach(function (c) {
+      const p = M.LM[c[0]];
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "lm " + (open ? "open" : "locked"); b.id = "mode-" + c[0]; b.dataset.mode = c[0];
+      b.style.left = pct(p[0], M.W); b.style.top = pct(p[1], M.H);
+      b.innerHTML = '<span class="glow"></span><span class="post"></span><span class="rib">' + (open ? "終點站" : "終點") + '</span><span class="board"><span class="ico">' + c[1] + '</span><span class="nm">' + c[2] + '</span><span class="sb">' + c[3] + "</span></span>";
+      b.setAttribute("aria-label", c[2] + (open ? "" : "（未解鎖）"));
+      b.addEventListener("click", function () {
+        if (!campaignDone()) { shake(b); mapToast("破完 " + n + " 關就解鎖" + c[2]); return; }
+        closePop();
+        if (c[0] === "endless") startEndless(); else startDaily();
+      });
+      mapEl.nodes.appendChild(b);
+    });
+  }
+  function openPop(L) {
+    popLevel = L.id;
+    const stars = store.stars[L.id] || 0, best = store.bestTime[L.id];
+    mapEl.popNum.textContent = String(L.id);
+    mapEl.popKicker.textContent = "第 " + L.id + " 關" + (stars ? "　已過關" : "") + (L.cargo ? "　車頂載陶罐" : "");
+    mapEl.popTitle.textContent = L.name;
+    mapEl.popStars.innerHTML = starHTML(stars);
+    mapEl.popGoal.textContent = goalText(L);
+    mapEl.popTip.textContent = L.hint;
+    mapEl.popRule.textContent = "★★★ " + L.par3 + " 秒內且零件齊全　★★ " + L.par2 + " 秒內　完成即 ★" + (best != null ? "　最佳 " + best.toFixed(1) + " 秒" : "");
+    mapEl.popStart.textContent = stars ? "再挑戰一次" : "開始挑戰";
+    mapEl.pop.classList.add("on");
+  }
+  function closePop() { mapEl.pop.classList.remove("on"); popLevel = null; }
+  mapEl.popStart.addEventListener("click", function () { unlockAudio(); const id = popLevel; closePop(); if (id) startLevel(id); });
+  mapEl.popClose.addEventListener("click", closePop);
+  mapEl.pop.addEventListener("pointerdown", function (e) { if (e.target === mapEl.pop) closePop(); });
+  mapEl.mute.addEventListener("click", function () { document.getElementById("btnMute").click(); });
+  function scrollMapTo(id) {
+    if (!window.LevelMap) return;
+    const M = window.LevelMap, menu = el.menu;
+    const scale = mapEl.wrap.clientWidth / M.W || 1;
+    const y = id && M.NODES[id - 1] ? M.NODES[id - 1][1] : M.LM.endless[1] + 60;
+    const target = y * scale - menu.clientHeight * (id ? 0.66 : 0.45);
+    menu.scrollTop = Math.max(0, Math.min(target, menu.scrollHeight - menu.clientHeight));
   }
 
   function showMenu() {
@@ -4335,6 +4466,7 @@
     el.hint.classList.remove("on");
     el.count.classList.remove("on");
     renderMenu();
+    scrollMapTo(currentLevel());
     destroyWorld();
     syncPauseBtn();
   }
@@ -4412,6 +4544,15 @@
     beginPlay();
   }
 
+  // 陶罐被甩出去時，依脫離原因給一句具體建議
+  function potTip() {
+    const c = car && car.cargo && car.cargo[0];
+    if (!c || !c.releaseWhy) return "";
+    if (c.releaseWhy === "accel") return c.releaseAcc < 0 ? "煞車踩太急，慣性把罐子往前甩出去了。提早放油門、輕輕點煞車。" : "油門踩太猛，罐子被往後甩下車頂。改成輕踩，慢慢加速。";
+    if (c.releaseWhy === "tilt") return "車身晃得太厲害，罐子翻出防滑墊了。過坡和顛簸路段放慢一點。";
+    if (c.releaseWhy === "shock") return "衝過顛簸或落地太重，罐子被震飛了。過凸起前先減速。";
+    return "車頂被撞壞，罐子跟著掉了。";
+  }
   function showResult() {
     setSheet("result");
     el.controls.classList.remove("on");
@@ -4423,7 +4564,7 @@
     body.replaceChildren();
     body.append(mk("small", stationLabel(level.id)));
     if (r.ok) body.append(mk("p", level.hint));
-    else body.append(mk("p", r.reason + "。用時 " + r.time.toFixed(2) + " 秒。"), mk("p", level.hint, "coach"));
+    else body.append(mk("p", r.reason + "。用時 " + r.time.toFixed(2) + " 秒。"), mk("p", (level.cargo && potTip()) || level.hint, "coach"));
     const checks = mk("ul", null, "checks");
     function check(state, text) { checks.append(mk("li", text, state)); }
     check(r.ok ? "ok" : "no", (meta.goal && meta.goal.dock) ? "把陶罐停進卸貨月台並停穩" : "停進旗門區並停穩");
@@ -4570,7 +4711,7 @@
           if (el.hint.textContent !== tip) el.hint.textContent = tip;
         }
         if (st === "play") el.hudSub.textContent = tRun.toFixed(2) + " 秒"
-          + (level.cargo ? (cargoLost ? "　陶罐已掉" : "　陶罐還在") : "")
+          + (level.cargo ? potHudText() : "")
           + (brokenCount ? "　零件 " + brokenCount : "");
       } else {
         acc = 0;
@@ -4827,6 +4968,32 @@
     beatAll: beatAll,
     challengeAll: challengeAll,
     setDamage: applySetDamage,
+    // 自動測試：用腳本函式 (t) => {gas, brake} 開車，逐 tick 回傳陶罐／車身數據（不影響存檔與畫面）
+    scriptRun: function (id, fn, seconds, opts) {
+      opts = opts || {};
+      setupLevel(id, {});
+      botMode = true; botStyle = fn ? "script" : (opts.driver || "skilled"); scriptDriver = fn; st = "play"; tImmune = 0;
+      const rows = [];
+      const max = Math.ceil((seconds || 10) / CFG.TICK);
+      let pvx = 0, prevAx = 0;
+      for (let i = 0; i < max; i++) {
+        const v0x = car.chassis.getLinearVelocity().x;
+        stepSim(CFG.TICK);
+        const v1 = car.chassis.getLinearVelocity();
+        const ax = (v1.x - v0x) / CFG.TICK;
+        const c = car.cargo && car.cargo[0];
+        const snap = potSnapshot();
+        const q = car.chassis.getPosition();
+        rows.push({ t: +tRun.toFixed(3), x: +q.x.toFixed(2), vx: +v1.x.toFixed(2), ax: +ax.toFixed(2), pitch: +(car.chassis.getAngle() * 57.2958).toFixed(1),
+          tilt: snap ? +(snap.tilt * 57.2958).toFixed(2) : null, danger: snap ? +snap.danger.toFixed(2) : null, status: snap ? snap.status : null,
+          nr: snap ? +snap.normalRatio.toFixed(2) : null, nrF: car.cargo[0] ? +car.cargo[0].nrF.toFixed(2) : null, af: snap ? +snap.accF.toFixed(2) : null, rel: snap ? snap.released : null, gs: +gasStrength.toFixed(2), bs: +brakeStrength.toFixed(2), gx: meta.goal ? +meta.goal.x.toFixed(1) : null, st: st, why: snap ? snap.why : "" });
+        if (st === "result" && (!opts.keepGoing)) break;
+      }
+      const out = { rows: rows, result: result, cargoLost: cargoLost, reason: cargoFailReason || (result && result.reason) || "", pot: potSnapshot() };
+      botMode = false; botStyle = "skilled"; scriptDriver = null;
+      st = "menu"; destroyWorld();
+      return out;
+    },
     traceLevel: function (id, seconds) {
       setupLevel(id, {});
       botMode = true;
@@ -4863,9 +5030,12 @@
           if (!car || !car.cargo || !car.cargo[0] || !car.cargo[0].body) return null;
           const c = car.cargo[0];
           const wp = c.body.getPosition();
-          const lp = car.chassis.getLocalPoint(wp);
+          const lp = car.roof.getLocalPoint(wp);
           const wv = c.body.getLinearVelocity();
-          return { x: wp.x, y: wp.y, lx: lp.x, ly: lp.y, vx: wv.x, vy: wv.y, ang: c.body.getAngle(), av: c.body.getAngularVelocity(), broken: !!c.broken };
+          const snap = potSnapshot();
+          return { x: wp.x, y: wp.y, lx: lp.x, ly: lp.y, vx: wv.x, vy: wv.y, ang: c.body.getAngle(), av: c.body.getAngularVelocity(),
+            broken: !!c.broken, released: !!c.released, status: snap.status, danger: snap.danger, tiltDeg: snap.tilt * 57.2958,
+            normalRatio: snap.normalRatio, maxTiltDeg: snap.maxTilt * 57.2958, maxDanger: snap.maxDanger, why: snap.why };
         })(),
         result: result, adsPaused: adsPaused, reversing: !!reversing,
         revReady: !!revReady, revHoldT: revHoldT,
