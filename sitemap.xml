@@ -45,6 +45,14 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
+    <loc>https://wantcar-games.vercel.app/games/lvdeng-fangxing/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://wantcar-games.vercel.app/games/lao-jinyu/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
     <loc>https://wantcar-games.vercel.app/play/wendang-lushi/</loc>
     <changefreq>weekly</changefreq>
   </url>
